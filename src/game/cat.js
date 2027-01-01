@@ -22,14 +22,13 @@ const HEIGHT = 0.36;       // standing height to ear tips, metres (the figure is
 // tilt (radians) tips the front up — negative pulls the brim down over the eyes, so the dark
 // underside never shows as a halo when the cat looks up.
 const HAT_AT = { forward: 0.05, below: 0.035, tilt: -0.12 };
-const ORBIT_R = 1.95;      // walking circle around the pedestal (its dashed ring is at 1.68)
+const ORBIT_R = 1.75;      // walking circle around the rock, just outside the lasso
 const WALK = { speed: 0.42, duty: 0.64, amp: 0.38, phases: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 } };
 const TROT = { speed: 0.95, duty: 0.5, amp: 0.5, phases: { LF: 0, RH: 0, RF: 0.5, LH: 0.5 } };
-// Places to vanish to / appear from: just past the sides of the stage (behind the menu and
-// panel on desktop, off-screen on phones), or back into the scrub behind the rock.
-const OFFSTAGE = [
-  [-4.5, 2.4], [4.5, 2.4], [-4.8, 0.4], [4.8, 0.4], [-2.9, -5.5], [2.9, -5.5], [-1.2, -7], [1.2, -7],
-];
+// Places to vanish to / appear from: past the sides of the stage. It also fades out on the way
+// (FADE: distance from the rock where that starts and ends), since there's no scrub to hide in.
+const OFFSTAGE = [[-4.5, 2.0], [4.5, 2.0], [-4.8, 0.4], [4.8, 0.4], [-4.6, -1.4], [4.6, -1.4]];
+const FADE = [2.9, 4.0];
 
 const LEGS = [
   { key: "LF", upper: "L_Leg_Upper", lower: "L_Leg_Lower", foot: "L_Foot", front: true },
@@ -249,7 +248,7 @@ export function createCat(scene, { reduceMotion = false } = {}) {
     if (task?.type === "face" || tasks.some((x) => x.type === "dance")) return; // already on its way
     if (!root.visible) {
       // Appear from the nearer front side of the stage.
-      const [sx, sz] = pick([[-4.5, 2.4], [4.5, 2.4]]);
+      const [sx, sz] = pick([[-3.9, 2.0], [3.9, 2.0]]);
       pos.set(sx, sz);
       heading = Math.atan2(-sz, -sx);
       root.visible = true;
@@ -261,9 +260,10 @@ export function createCat(scene, { reduceMotion = false } = {}) {
 
   function planVisit() {
     const [sx, sz] = pick(OFFSTAGE);
-    const enterA = angleOf(sx, sz), dir = Math.random() < 0.5 ? 1 : -1;
-    const midA = enterA + dir * rand(1.6, 3.2);
-    const exitA = midA + dir * rand(0.8, 2.2);
+    const enterA = angleOf(sx, sz);
+    // Stop somewhere out front, where it can be seen, then carry on round the same way.
+    const midA = enterA + wrapAngle(FRONT + rand(-0.6, 0.6) - enterA);
+    const exitA = midA + (midA < enterA ? -1 : 1) * rand(0.8, 2.2);
     // Leave toward whichever exit lies closest to where the circling ends, so the straight
     // walk out heads away from the pedestal instead of across it.
     const [ex, ez] = OFFSTAGE.reduce((best, p) =>
@@ -464,6 +464,23 @@ export function createCat(scene, { reduceMotion = false } = {}) {
 
     commit();
     placeHat();
+    setFade(1 - THREE.MathUtils.smoothstep(pos.length(), ...FADE));
+  }
+
+  let faded = 1;
+  function setFade(f) {
+    if (f === faded) return;
+    faded = f;
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material;
+      m.userData.opacity ??= m.opacity;
+      m.userData.seeThrough ??= m.transparent;
+      const was = m.transparent;
+      m.transparent = m.userData.seeThrough || f < 1;
+      if (m.transparent !== was) m.needsUpdate = true;
+      m.opacity = m.userData.opacity * f;
+    });
   }
 
   // Dev-only handle for inspecting the cat from the console / tests.

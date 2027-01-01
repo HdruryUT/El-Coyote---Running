@@ -1,61 +1,34 @@
 import { useEffect, useRef } from "react";
 import { createArena } from "./scene.js";
 
-// Full-viewport WebGL canvas behind the app. The figure is framed on `stageRef`'s box, so it
-// sits in the gap between the menu and the panel and follows layout changes.
-// `mix` is how far toward night the desert is lit (0 day → 1 night; between = dusk), and
-// `intro` plays the opening camera sweep on mount (turning it off mid-way skips the rest).
-export default function Arena({ stageRef, onModel, mix = 0, intro = false, danceSignal = 0, bodyMap = null }) {
+// The hologram on its rock, with the cat wandering round it, on a see-through WebGL canvas that
+// fills its parent: the desert photo (components/Backdrop.jsx) shows behind.
+// `mix` is how far toward night it's lit (0 day → 1 night; between = dusk).
+export default function Arena({ onModel, mix = 0, danceSignal = 0, bodyMap = null }) {
   const canvasRef = useRef(null);
   const arenaRef = useRef(null);
-  const mixRef = useRef(mix);
-  const introRef = useRef(intro);
-  const bodyMapRef = useRef(bodyMap);
-  bodyMapRef.current = bodyMap;
-  mixRef.current = mix;
-  const onModelRef = useRef(onModel);
-  onModelRef.current = onModel;
+  const latest = useRef({});
+  latest.current = { mix, bodyMap, onModel };
 
   useEffect(() => {
     let arena;
     try {
-      arena = createArena(canvasRef.current, { onModel: (v) => onModelRef.current?.(v), mix: mixRef.current, intro: introRef.current });
-      arenaRef.current = arena;
-      if (bodyMapRef.current) arena.setBodyMap(bodyMapRef.current);
+      arena = createArena(canvasRef.current, { onModel: (v) => latest.current.onModel?.(v), mix: latest.current.mix });
     } catch (err) {
       console.warn("3D arena unavailable (no WebGL?):", err);
       return;
     }
-
-    const update = () => {
-      const el = stageRef.current;
-      const r = el?.getBoundingClientRect();
-      arena.setFocus(r && r.width > 0 && r.height > 0
-        ? { x: r.left + r.width / 2, y: r.top + r.height * 0.4, height: r.height * 0.8 }
-        : null);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    if (stageRef.current) ro.observe(stageRef.current);
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, { passive: true });
-
+    arenaRef.current = arena;
+    if (latest.current.bodyMap) arena.setBodyMap(latest.current.bodyMap);
     return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update);
       arenaRef.current = null;
       arena.dispose();
     };
-  }, [stageRef]);
+  }, []);
 
   useEffect(() => {
     arenaRef.current?.setMix(mix);
   }, [mix]);
-
-  useEffect(() => {
-    if (!intro) arenaRef.current?.skipIntro();
-  }, [intro]);
 
   useEffect(() => {
     if (bodyMap) arenaRef.current?.setBodyMap(bodyMap);

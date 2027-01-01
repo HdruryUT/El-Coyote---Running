@@ -1,0 +1,9 @@
+day.webp, day-phone.webp
+  "Monument Valley Sunset" by Romain Guy, 2014. CC0 (public domain dedication).
+  https://commons.wikimedia.org/wiki/File:Monument_Valley_Sunset_(44943115621).jpg
+
+night.webp, night-phone.webp
+  "Night Sky at Chesler Park" (Canyonlands National Park, Utah), NPS / Emily Ogden, 2015. Public domain.
+  https://commons.wikimedia.org/wiki/File:Night_Sky_at_Chesler_Park_(21523214929).jpg
+
+Both resized and cropped.
