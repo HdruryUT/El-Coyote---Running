@@ -255,13 +255,13 @@ export default function App() {
           </div>
         </div>
         <div className="hud-race">
-          <span className="hud-label">{raceRun ? RACE_RESULT.race : "Race day"}</span>
+          <span className="hud-label">{raceRun ? RACE_RESULT?.race : "Race day"}</span>
           <span className="hud-value">Sat · Oct 10 2026</span>
         </div>
         {raceRun ? (
-          <div className="hud-countdown hud-result" title={`${RACE_RESULT.race} — ${RACE_RESULT.place === 1 ? "winner" : "finished"}`}>
-            <b>{RACE_RESULT.place === 1 ? "1st" : "Done"}</b>
-            <span className="hud-label">{RACE_RESULT.place === 1 ? "place" : ""}</span>
+          <div className="hud-countdown hud-result" title={`${RACE_RESULT?.race} — ${RACE_RESULT?.place === 1 ? "winner" : "finished"}`}>
+            <b>{RACE_RESULT?.place === 1 ? "1st" : "Done"}</b>
+            <span className="hud-label">{RACE_RESULT?.place === 1 ? "place" : ""}</span>
           </div>
         ) : (
           <div className="hud-countdown">

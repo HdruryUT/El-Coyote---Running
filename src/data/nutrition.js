@@ -57,31 +57,33 @@ export const GROCERY = [
   { group: "Snacks & pantry", items: ["Granola / trail mix", "Rice cakes", "Whole-grain crackers", "Honey & maple syrup", "Dark chocolate", "Coffee / tea"] },
 ];
 
+// Race week and race morning for the active race (Utah Valley Marathon: Sat June 5, 6:00 AM start).
 export const RACE_DAY = [
   {
-    section: "Carb-load — Wed Oct 7 → Fri Oct 9",
+    section: "Carb-load: Wed Jun 2 → Fri Jun 4",
     rows: [
       { when: "Wed & Thu", what: "Gradually shift meals toward carbs (~3–4 g/lb): rice, pasta, potatoes, bread, fruit. Keep protein moderate, fat lower. Don't overeat — you're topping off glycogen, not stuffing." },
-      { when: "Fri (day before)", what: "Carb-forward, familiar, low-fiber foods. Bigger lunch, moderate early dinner (pasta/rice + light protein). Hydrate with electrolytes all day. Avoid new/spicy/greasy food and alcohol." },
+      { when: "Fri (day before)", what: "Carb-forward, familiar, low-fiber foods. Bigger lunch, early light dinner (pasta/rice + light protein), because breakfast comes very early. Hydrate with electrolytes all day. Avoid new/spicy/greasy food and alcohol." },
       { when: "Every day through Fri", what: "Keep your usual scoop of beet powder (≈700 mg nitrate from the betaine nitrate + beet root) with breakfast. Skip antiseptic mouthwash — it blunts the nitrate effect. Pink urine is harmless." },
-      { when: "Fri evening", what: "Lay out all gear (Gear tab). Set two alarms. Light easy day — legs up, relax." },
+      { when: "Fri evening", what: "Lay out all gear. Check the race's shuttle time and set two alarms. Be in bed early; Thursday night's sleep matters most." },
     ],
   },
   {
-    section: "Race morning — Sat Oct 10",
+    section: "Race morning: Sat Jun 5, 6:00 AM start",
     rows: [
-      { when: "3–3.5 hrs before", what: "Familiar breakfast, ~600–800 cal, carb-heavy & low fiber: oatmeal + banana + honey, or bagel + peanut butter + banana. Coffee if that's your routine. Same breakfast you rehearsed before long runs." },
-      { when: "2–3 hrs before", what: "1 scoop Re-Lyte (810 mg sodium, 400 mg potassium) in 16–20 oz water, with or after breakfast. Finish it by ~90 min before the start so there's time for a bathroom stop. (Skip the pickle juice — this covers it.) Plus ½ scoop of beet powder with breakfast (≈350 mg nitrate) — nitrate peaks 2–3 h later, and the half dose keeps race-morning stomach easy." },
-      { when: "10–15 min before", what: "1 gel (24 g carbs) with a few sips of water. Use the bathroom. Nothing new." },
+      { when: "~3:00 AM", what: "Familiar breakfast, ~600–800 cal, carb-heavy & low fiber: oatmeal + banana + honey, or bagel + peanut butter + banana. Coffee if that's your routine. If the shuttle leaves early, pack it and eat on the way. Rehearse this timing before a few early long runs." },
+      { when: "3:00–4:30 AM", what: "1 scoop Re-Lyte (810 mg sodium, 400 mg potassium) in 16–20 oz water, with or after breakfast. Finish it by ~4:30 so there's time for a bathroom stop. Plus ½ scoop of beet powder with breakfast (≈350 mg nitrate) — nitrate peaks 2–3 h later, and the half dose keeps race-morning stomach easy." },
+      { when: "At the start", what: "It can be cold up the canyon before sunrise: wear a throwaway layer until the gun." },
+      { when: "5:45–5:50 AM", what: "1 gel (24 g carbs) with a few sips of water. Use the bathroom. Nothing new." },
     ],
   },
   {
     section: "During the race (26.2 mi)",
     rows: [
-      { when: "Every Watch buzz", what: "Honey Stinger Watermelon Lime gel + a few sips of water — at miles 3.8, 7.7, 11.5, 14.8, 18.4 and 22.1 (every 25 min). Add 1 salt chew with every other gel (miles 7.7, 14.8 and 22.1). With the pre-start gel that's 7 gels, 168 g carbs — ~57 g carbs and ~340 mg sodium per hour. Sip sports drink at aid stations from about halfway for more carbs (~180–200 g total). If your stomach turns, skip a gel and drop to every 30 min. Carry 8 gels (pre-start, 6 in the race, 1 spare) and ~6 chews (3 + spares)." },
+      { when: "Every gel buzz", what: "Honey Stinger Watermelon Lime gel + a few sips of water, and 1 salt chew with every other gel. The Watch plan above has the exact miles and how many to carry. Sip sports drink at aid stations from about halfway for more carbs. If your stomach turns, skip a gel and space them out." },
       { when: "Fluids", what: "Drink to thirst at aid stations — small, frequent sips. Alternate water and sports drink. Favor electrolytes in heat; avoid over-drinking plain water." },
-      { when: "Electrolytes", what: "Cool morning (50s): 1 salt chew (100 mg sodium, 30 mg potassium) with every other gel — the gels already carry 100 mg sodium each. Go to a chew with every gel if it warms up, you're caked in salt, or a cramp is starting. Drink to thirst — don't force plain water." },
-      { when: "Pacing", what: "Start at the slow end of your 6:23–6:33 range for the first couple of miles and let it settle. Staying inside each range (your Watch alerts) is what keeps you under 3:00." },
+      { when: "Electrolytes", what: "Cool morning: 1 salt chew with every other gel. June can warm up quickly after sunrise; go to a chew with every gel if it's warm, you're caked in salt, or a cramp is starting." },
+      { when: "Pacing", what: "The course drops 1,444 ft, so early miles will feel too easy. Hold the range anyway: pounding downhill early is what wrecks the quads for the last 10K." },
     ],
   },
   {
@@ -89,7 +91,7 @@ export const RACE_DAY = [
     rows: [
       { when: "First 30–45 min", what: "Recovery carbs + protein: chocolate milk, a recovery shake, a banana. Keep walking — don't sit down right away." },
       { when: "Rest of day", what: "Full meal once your stomach settles, plenty of fluids + electrolytes. Celebrate — you earned it." },
-      { when: "Days after", what: "Easy walking and gentle mobility. No running for several days; let the body rebuild." },
+      { when: "Days after", what: "Easy walking and gentle mobility. No running for several days; expect sore quads after the downhill." },
     ],
   },
 ];
@@ -103,47 +105,6 @@ export const RACE_GEL = { name: "Honey Stinger Watermelon Lime", carbsG: 24, sod
 export const RACE_SALT_CHEW = { sodiumMg: 100, potassiumMg: 30, perGel: 1, everyNthGel: 2 };
 // Pre-race electrolyte drink, 2–3 hours before the start.
 export const RACE_PRELOAD = { name: "Re-Lyte", sodiumMg: 810, potassiumMg: 400 };
-
-export const RACE_PACING = {
-  intro:
-    "Sub-3 plan. Every range below is set so that even running its slowest pace, on every section, finishes in " +
-    "about 2:59:20, already allowing for the watch measuring the course ~0.6% long and a 30-second cushion. " +
-    "The course profile still suits a slightly negative-ish split around the midrace climb:",
-  sections: [
-    {
-      range: "Miles 1–11",
-      terrain: "net downhill, ~1000 ft loss",
-      note: "Hold 6:23–6:33/mile. Gravity is helping, so this should feel controlled, but don't dip into the 6:00s chasing the downhill — you'll pay for it on the climb.",
-    },
-    {
-      range: "Miles 11–17",
-      terrain: "sustained climb, ~900 ft gain",
-      note: "Ease to 7:12–7:32/mile. That's 40–60 sec/mile slower than the downhill and fully built into the sub-3 math. Trying to hold 6:30s here is the classic way to blow up this course.",
-    },
-    {
-      range: "Hogsback / exposed rock spine",
-      terrain: "within the climb stretch",
-      note: "No pace change beyond the climb range above — keep effort smooth and controlled on the exposed footing.",
-    },
-    {
-      range: "Miles 17–26.2",
-      terrain: "net downhill, rolling",
-      note: "Back to 6:28–6:38/mile. Legs will be tired from the climb; hold the range rather than hammering sub-6:20s to \"make up time\" — the time is already in the bank.",
-    },
-  ],
-  // The same sections as numbers, for the Watch workout plan (pace as m:ss per mile). These are
-  // the sub-3 ranges: the slow edges sum to ~2:59:20 over a GPS-padded 26.2.
-  segments: [
-    { from: 0, to: 11, lo: "6:23", hi: "6:33", terrain: "down" },
-    { from: 11, to: 17, lo: "7:12", hi: "7:32", terrain: "climb" },
-    { from: 17, to: 26.2, lo: "6:28", hi: "6:38", terrain: "down" },
-  ],
-  summary:
-    "The math: middle of each range — ~6:28 for the first 11, ~7:22 up the climb, ~6:33 home — lands around " +
-    "2:56–2:57. Slowest edge of every range is still ~2:59:20. Stay inside the ranges (your Watch alerts enforce " +
-    "them) and sub-3 holds; the climb is where it's won or lost, so respect its range. With the Achilles this " +
-    "week, run by feel first: if the calf/Achilles complains, back off — no time goal is worth a DNF.",
-};
 
 export const GEAR = [
   {
@@ -160,7 +121,7 @@ export const GEAR = [
     group: "Weather",
     items: [
       { name: "Hat or visor", note: "Sun and sweat management." },
-      { name: "Sunglasses", note: "For a bright October morning." },
+      { name: "Sunglasses", note: "For a bright June morning once the sun is over the canyon." },
       { name: "Throwaway layer", note: "Old long-sleeve/gloves for the cold start — toss once warm." },
       { name: "Arm sleeves / light gloves", note: "Chilly mornings; easy to remove mid-race." },
     ],
@@ -177,7 +138,7 @@ export const GEAR = [
   {
     group: "Fuel & tech",
     items: [
-      { name: "Energy gels / chews", note: "8 Honey Stinger Watermelon Lime gels (7 + a spare) and ~6 salt chews (3 + spares)." },
+      { name: "Energy gels / chews", note: "Honey Stinger Watermelon Lime gels and salt chews — the Watch plan says how many, spare included." },
       { name: "Race belt / gel pockets", note: "Tested so it doesn't bounce or chafe." },
       { name: "Electrolyte / salt caps", note: "If you use them — pre-count the dose." },
       { name: "GPS watch", note: "Charged the night before, set to your pacing screen." },

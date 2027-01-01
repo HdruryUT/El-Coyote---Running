@@ -71,7 +71,7 @@ export function weeklyActualMiles(activities) {
   for (const r of runs) {
     const d = new Date(r.date);
     const localMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const diffDays = Math.floor((localMidnight - start) / 86400000);
+    const diffDays = Math.round((localMidnight - start) / 86400000);
     if (diffDays < 0) continue;
     const weekIndex = Math.floor(diffDays / 7);
     if (weekIndex >= PLAN.length) continue;

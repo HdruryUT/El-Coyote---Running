@@ -3,35 +3,30 @@
 // happens (take a gel, the climb starts/ends, the finish). On race day the wrist buzzes at
 // each segment change, so the phone never has to come out.
 //
-// Sub-3 lock: the pace ranges are set so that running the SLOWEST pace each alert allows,
-// on every segment, still finishes under 3:00 — with GPS/tangent slack (watches usually log a
-// marathon ~0.5–1% long) and a 30-second cushion. Staying inside the alerts = sub-3.
+// The ranges are centred so the MIDDLE of every range finishes just inside the goal time, with
+// GPS/tangent slack (watches usually log a marathon ~0.5–1% long).
 import { parsePace, fmtPaceMinSec } from "./fuel.js";
 
 export const GEL_INTERVALS = [20, 25, 30, 35]; // minutes between gels
-export const SUB3 = {
-  capSec: 2 * 3600 + 59 * 60 + 30, // worst case 2:59:30
-  distanceFactor: 1.006,           // ~26.36 mi on the watch for a 26.2 course
-};
-const WIDTH = { down: 10, climb: 20 }; // seconds/mile between the fast and slow edge of each alert
+export const GPS_FACTOR = 1.006; // ~26.36 mi on the watch for a 26.2 course
+const HALF_WIDTH = { even: 4, down: 5, climb: 10 }; // seconds/mile either side of the middle
 const RACE_MI = 26.2;
 
-// Scale the plan's section paces so the slow edges sum (over the padded distance) to the cap,
-// keeping the downhill / climb / downhill shape. Slow edges are rounded DOWN to whole seconds,
-// so the guarantee holds after rounding.
-export function sub3Sections(sections) {
-  const raw = sections.map((s) => ({ ...s, len: s.to - s.from, hi: parsePace(s.hi) }));
-  const slowTotal = raw.reduce((a, s) => a + s.len * s.hi, 0) * SUB3.distanceFactor;
-  const k = Math.min(1, SUB3.capSec / slowTotal);
+// Scale the plan's section paces so the middles sum (over the padded distance) to the goal,
+// keeping the course's shape. Middles round DOWN to whole seconds, so they never add up to
+// more than the goal.
+export function goalSections(sections, goalSeconds) {
+  const raw = sections.map((s) => ({ ...s, len: s.to - s.from, mid: parsePace(s.pace) }));
+  const k = goalSeconds / (raw.reduce((a, s) => a + s.len * s.mid, 0) * GPS_FACTOR);
   return raw.map((s) => {
-    const hi = Math.floor(s.hi * k);
-    const lo = hi - (WIDTH[s.terrain] ?? 10);
-    return { ...s, lo, hi, mid: (lo + hi) / 2 };
+    const mid = Math.floor(s.mid * k);
+    const half = HALF_WIDTH[s.terrain] ?? 5;
+    return { ...s, mid, lo: mid - half, hi: mid + half };
   });
 }
 
-export function buildWatchPlan(sections, { gelEveryMin = 25, firstGelMin = gelEveryMin, gel, chew } = {}) {
-  const secs = sub3Sections(sections);
+export function buildWatchPlan(sections, { goalSeconds, gelEveryMin = 25, firstGelMin = gelEveryMin, gel, chew } = {}) {
+  const secs = goalSections(sections, goalSeconds);
   const sectionAt = (mi) => secs.find((s) => mi >= s.from && mi < s.to) || secs[secs.length - 1];
 
   // Walk the course in 0.01-mile steps at each section's mid pace (padded for GPS distance)
@@ -41,7 +36,7 @@ export function buildWatchPlan(sections, { gelEveryMin = 25, firstGelMin = gelEv
   const chewAt = (i) => !!chew && (i + 1) % (chew.everyNthGel || 1) === 0;
   let t = 0, nextGel = firstGelMin * 60, lateSpacing = false;
   for (let mi = 0; mi < RACE_MI; mi += 0.01) {
-    t += sectionAt(mi).mid * 0.01 * SUB3.distanceFactor;
+    t += sectionAt(mi).mid * 0.01 * GPS_FACTOR;
     if (t >= nextGel && RACE_MI - mi > (gel?.noGelLastMi ?? 1.5)) { // no gels inside the final stretch
       if (lateSpacing) lateGels.push(gels.length); // placed by the tighter late spacing
       gels.push(Math.round(mi * 100) / 100);
@@ -51,7 +46,7 @@ export function buildWatchPlan(sections, { gelEveryMin = 25, firstGelMin = gelEv
     }
   }
   const expectedSec = t;
-  const worstSec = secs.reduce((a, s) => a + (s.to - s.from) * s.hi, 0) * SUB3.distanceFactor;
+  const slowEdgeSec = secs.reduce((a, s) => a + (s.to - s.from) * s.hi, 0) * GPS_FACTOR;
 
   // Segment boundaries: every gel point and every pace change.
   const events = [
@@ -110,7 +105,7 @@ export function buildWatchPlan(sections, { gelEveryMin = 25, firstGelMin = gelEv
     sodiumMg,
     sodiumPerHour: sodiumMg / hours,
   };
-  return { steps, gels, expectedSec, worstSec, sections: secs, fuel };
+  return { steps, gels, expectedSec, slowEdgeSec, sections: secs, fuel };
 }
 
 export function fmtClock(sec) {
@@ -120,10 +115,10 @@ export function fmtClock(sec) {
 
 const ordinal = (n) => (n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`);
 
-export function planAsText(plan, gelEveryMin) {
+export function planAsText(plan, gelEveryMin, goalSeconds) {
   const f = plan.fuel;
   const lines = [
-    `RACE WATCH PLAN — sub-3 lock (worst case ${fmtClock(plan.worstSec)}, expected ≈${fmtClock(plan.expectedSec)})`,
+    `RACE WATCH PLAN — goal ${fmtClock(goalSeconds)} (middle of each range ≈${fmtClock(plan.expectedSec)}, slow edge ≈${fmtClock(plan.slowEdgeSec)})`,
     f ? `Fuel: Re-Lyte 2–3 h before; 1 gel 10–15 min before the start; then at each gel buzz (every ${gelEveryMin} min): gel${f.chews ? (f.chewEvery > 1 ? ` (+ 1 salt chew with every ${ordinal(f.chewEvery)} gel)` : " + 1 salt chew") : ""} + water (≈${Math.round(f.carbsPerHour)} g carbs/h, ≈${Math.round(f.sodiumPerHour)} mg sodium/h). Carry ${f.count + 2} gels${f.chews ? ` and ~${f.chews + 3} chews` : ""}.` : "",
     "Apple Watch › Workout › Outdoor Run › ⋯ › Create Workout › Custom — one Work step per line (distance = the Watch step):",
     ...plan.steps.map((s) => `${s.n}. Mile ${s.to.toFixed(1)}: ${s.then} — pace ${s.paceLo}–${s.paceHi}/mi (Watch step: Work ${s.miles.toFixed(2)} mi)`),

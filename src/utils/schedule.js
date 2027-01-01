@@ -13,7 +13,7 @@ function atMidnight(d) {
 export function currentPosition(now = new Date()) {
   const start = atMidnight(new Date(PLAN_START + "T00:00:00"));
   const today = atMidnight(now);
-  const diffDays = Math.floor((today - start) / 86400000);
+  const diffDays = Math.round((today - start) / 86400000);
 
   if (diffDays < 0) {
     const week = PLAN[0];

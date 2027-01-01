@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { EXERCISES, WARMUP, PHASES, POST_RACE, PRINCIPLES, SOURCES, phaseForWeek } from "../data/strength.js";
-import { PLAN } from "../data/plan.js";
+import { PLAN, BLOCK } from "../data/plan.js";
 import { currentPosition } from "../utils/schedule.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 
@@ -88,7 +88,7 @@ export default function StrengthTab() {
       </div>
 
       {Object.entries(phase.sessions).map(([day, session]) => {
-        const items = session.blocks.flatMap((b) => b.items.map(([id]) => `${phase.key}::${day}::${id}`));
+        const items = session.blocks.flatMap((b) => b.items.map(([id]) => `${BLOCK.id}::${phase.key}::${day}::${id}`));
         const doneCount = items.filter((k) => checked[k]).length;
         const isToday = isCurrent && pos.dayName === day;
         return (
@@ -115,7 +115,7 @@ export default function StrengthTab() {
                 <h3>{block.name}</h3>
                 {block.items.map(([id, rx]) => {
                   const ex = EXERCISES[id];
-                  const key = `${phase.key}::${day}::${id}`;
+                  const key = `${BLOCK.id}::${phase.key}::${day}::${id}`;
                   const done = !!checked[key];
                   return (
                     <label className={`check ${done ? "done" : ""}`} key={key}>

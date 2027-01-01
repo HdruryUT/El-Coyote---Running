@@ -1,19 +1,11 @@
-import { RACE_DAY, RACE_PACING } from "../data/nutrition.js";
-import courseMapImg from "../assets/course-map.jpg";
+import { RACE_DAY } from "../data/nutrition.js";
+import { RACE_PACING } from "../data/plan.js";
 import WatchPlanCard from "./WatchPlanCard.jsx";
 
 export default function RaceDayTab() {
   return (
     <div>
       <WatchPlanCard />
-
-      <div className="card">
-        <h2>Course Map</h2>
-        <div className="sub">Elevation profile and route for race day.</div>
-        <div className="map-preview">
-          <img src={courseMapImg} alt="Course map and elevation profile" />
-        </div>
-      </div>
 
       <div className="card">
         <h2>Race Pacing Plan</h2>
@@ -38,7 +30,7 @@ export default function RaceDayTab() {
 
       <div className="card">
         <h2>Race Week &amp; Fueling</h2>
-        <div className="sub">Everything from carb-load to the finish line. Rehearse the fueling on your Week 6–8 long runs.</div>
+        <div className="sub">Everything from carb-load to the finish line. Rehearse the fueling on your Week 17–19 long runs.</div>
         {RACE_DAY.map((block) => (
           <div key={block.section}>
             <div className="section-title">{block.section}</div>

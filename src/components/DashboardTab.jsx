@@ -47,8 +47,8 @@ export default function DashboardTab({ zones, goToTab }) {
         {raceDone ? (
           <div className="stat accent-orange">
             <div className="lbl">Race result</div>
-            <div className="big">{RACE_RESULT.place === 1 ? "1st" : RACE_RESULT.place || "✓"}</div>
-            <div className="lbl">{RACE_RESULT.race} · Oct 10</div>
+            <div className="big">{RACE_RESULT?.place === 1 ? "1st" : RACE_RESULT?.place || "✓"}</div>
+            <div className="lbl">{RACE_RESULT?.race} · Oct 10</div>
           </div>
         ) : (
           <div className="stat accent-orange">
