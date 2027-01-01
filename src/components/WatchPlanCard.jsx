@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
-import { RACE_PACING, RACE_GEL, RACE_SALT_CHEW, RACE_PRELOAD } from "../data/nutrition.js";
+import { RACE_PACING } from "../data/plan.js";
+import { useGoal } from "../hooks/useGoal.js";
+import { RACE_GEL, RACE_SALT_CHEW, RACE_PRELOAD } from "../data/nutrition.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { buildWatchPlan, fmtClock, planAsText, GEL_INTERVALS } from "../utils/watchPlan.js";
 
@@ -10,16 +12,17 @@ const pct = (mi) => `${(mi / RACE_MI) * 100}%`;
 // (gel, climb, finish), each with a pace alert — so the wrist does the coaching and the phone
 // stays in the pocket.
 export default function WatchPlanCard() {
-  const [stored, setGelEvery] = useLocalStorage("orca.watchPlan.gelMin.v2", RACE_GEL.everyMin) // v2: drop choices saved under the old 30-min default;
+  const [stored, setGelEvery] = useLocalStorage("orca.watchPlan.gelMin.v2", RACE_GEL.everyMin); // v2: drop choices saved under the old 30-min default
   const gelEvery = GEL_INTERVALS.includes(stored) ? stored : RACE_GEL.everyMin;
+  const [goal] = useGoal();
   const [copied, setCopied] = useState(false);
-  const plan = useMemo(() => buildWatchPlan(RACE_PACING.segments, { gelEveryMin: gelEvery, gel: RACE_GEL, chew: RACE_SALT_CHEW }), [gelEvery]);
+  const plan = useMemo(() => buildWatchPlan(RACE_PACING.segments, { goalSeconds: goal, gelEveryMin: gelEvery, gel: RACE_GEL, chew: RACE_SALT_CHEW }), [gelEvery, goal]);
   const f = plan.fuel;
   const fmtPace = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(planAsText(plan, gelEvery));
+      await navigator.clipboard.writeText(planAsText(plan, gelEvery, goal));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -39,10 +42,10 @@ export default function WatchPlanCard() {
       </div>
 
       <div className="wp-lock">
-        <b>🔒 Sub-3 lock.</b> Even at the <i>slowest</i> pace every alert allows, on every segment, you finish in{" "}
-        <b>{fmtClock(plan.worstSec)}</b>. That already allows for your watch measuring ~0.6% long (tangents, GPS)
-        plus a 30-second cushion. Stay inside the alerts and sub-3 is guaranteed; the middle of each range lands
-        around {fmtClock(plan.expectedSec)}. Keep <b>Auto-Pause off</b> so aid-station stops still count.
+        <b>Goal {fmtClock(goal)}.</b> The middle of the pace range finishes in <b>{fmtClock(plan.expectedSec)}</b>; its slow
+        edge is {fmtClock(plan.slowEdgeSec)}. That allows for your watch measuring ~0.6% long (tangents, GPS). Keep{" "}
+        <b>Auto-Pause off</b> so aid-station stops still count.
+        {RACE_PACING.provisional && <> <b>Provisional:</b> even pace until the course profile is added.</>}
       </div>
 
       <div className="wp-controls">
@@ -59,7 +62,7 @@ export default function WatchPlanCard() {
       <div className="wp-strip" aria-label="Course sections and gel points">
         {plan.sections.map((s) => (
           <div key={s.from} className={`wp-sec ${s.terrain}`} style={{ left: pct(s.from), width: pct(s.to - s.from) }}>
-            <span>{s.terrain === "climb" ? "⛰ climb" : "↘ downhill"} · {fmtPace(s.lo)}–{fmtPace(s.hi)}</span>
+            <span>{{ climb: "⛰ climb", down: "↘ downhill" }[s.terrain] || "even pace"} · {fmtPace(s.lo)}–{fmtPace(s.hi)}</span>
           </div>
         ))}
         {plan.gels.map((mi, i) => (

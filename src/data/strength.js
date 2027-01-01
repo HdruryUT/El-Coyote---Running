@@ -147,11 +147,11 @@ export const PHASES = [
   {
     key: "foundation",
     name: "Foundation",
-    weeks: [1, 2],
+    weeks: [1, 2, 3, 4],
     goal: "Learn the movements and build tissue tolerance. Moderate loads, nothing to failure.",
     rules: [
       "Weights at RPE 6–7: you finish each set with 3–4 good reps left.",
-      "Expect some soreness in week 1. It should fade by week 2.",
+      "Expect some soreness in week 1. It should fade by week 3.",
     ],
     sessions: {
       Mon: {
@@ -191,13 +191,13 @@ export const PHASES = [
   {
     key: "strength",
     name: "Max Strength",
-    weeks: [3, 4, 5, 6],
+    weeks: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
     goal: "Lift heavy. Heavy, low-rep loading improves running economy more than anything else in the gym, and it doesn't add bulk.",
     rules: [
       "Monday's main lifts at RPE 8 (≈80–85% of max): heavy, but every rep is clean.",
       "Add weight when every set feels RPE 7. Stay at the low end of the reps when you go up.",
-      "Week 4: Friday becomes activation only (the half marathon is Saturday).",
-      "Week 5 (blister week): lifting is fine if shoes don't rub. Skip all hops until you're running again.",
+      "Weeks 12 and 16: Friday becomes activation only (the 10K test and half tune-up are on Saturday).",
+      "Weeks 8, 12 and 16 are lighter running weeks: drop one set from each main lift too.",
     ],
     sessions: {
       Mon: {
@@ -244,12 +244,12 @@ export const PHASES = [
   {
     key: "power",
     name: "Power",
-    weeks: [7, 8],
+    weeks: [17, 18, 19, 20],
     goal: "Turn strength into springiness. Keep the load heavy, cut the volume, and make every plyometric rep fast.",
     rules: [
       "Keep the weight on the bar but drop the sets and reps. Volume is what makes you tired, not intensity.",
       "Plyos at full intent with full rest (60–90 sec). Stop the set when contacts get slow or loud.",
-      "The last heavy session is the Monday of week 8, ~2.5 weeks out. Heavy-lift fatigue takes 10–14 days to clear.",
+      "The last heavy session is the Monday of week 20, ~2.5 weeks out. Heavy-lift fatigue takes 10–14 days to clear.",
     ],
     sessions: {
       Mon: {
@@ -295,7 +295,7 @@ export const PHASES = [
   {
     key: "taper",
     name: "Taper",
-    weeks: [9],
+    weeks: [21],
     goal: "Maintain, don't build. About half the volume at moderate load, so you hold onto your strength and power without carrying fatigue into race week.",
     rules: [
       "Nothing new. Only movements you've already been doing.",
@@ -305,7 +305,7 @@ export const PHASES = [
     sessions: {
       Fri: {
         title: "Maintenance (last loaded session)",
-        purpose: "Short and crisp, about 30 minutes. Tomorrow's 13 should feel easy.",
+        purpose: "Short and crisp, about 30 minutes. Tomorrow's 10 should feel easy.",
         blocks: [
           { name: "Power", items: [
             ["pogo", "2 × 10"],
@@ -326,7 +326,7 @@ export const PHASES = [
   {
     key: "race",
     name: "Race Week",
-    weeks: [10],
+    weeks: [22],
     goal: "Activation only. Bodyweight, about 15 minutes, purely to feel loose and springy. Fitness can't be gained this week, only lost to soreness.",
     rules: [
       "Optional. Skip it if you feel flat; you'll lose nothing.",

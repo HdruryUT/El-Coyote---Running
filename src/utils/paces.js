@@ -4,6 +4,7 @@
 
 const MARATHON_MI = 26.2188;
 const HALF_MI = 13.1094;
+const TENK_MI = 6.21371;
 const FIVEK_MI = 3.10686;
 const RIEGEL_EXP = 1.06;
 
@@ -37,7 +38,7 @@ function range(lo, hi) {
 
 // Given a representative effort {miles, seconds}, compute all zones + predicted marathon.
 export function computeZones(effort) {
-  if (!effort || !effort.miles || !effort.seconds) return null;
+  if (!(effort?.miles > 0) || !(effort.seconds > 0)) return null;
   const { miles, seconds } = effort;
 
   const maraTime = riegelPredict(miles, seconds, MARATHON_MI);
@@ -45,6 +46,8 @@ export function computeZones(effort) {
 
   const halfTime = riegelPredict(miles, seconds, HALF_MI);
   const hp = halfTime / HALF_MI;
+
+  const tp = riegelPredict(miles, seconds, TENK_MI) / TENK_MI;
 
   const fiveKTime = riegelPredict(miles, seconds, FIVEK_MI);
   const fp = fiveKTime / FIVEK_MI;
@@ -56,6 +59,7 @@ export function computeZones(effort) {
     marathon: { label: "Goal marathon", lo: mp - 5, hi: mp + 5 },
     halfmarathon: { label: "Goal half marathon", lo: hp - 5, hi: hp + 5 },
     tempo: { label: "Threshold / tempo", lo: hp - 5, hi: hp + 10 },
+    tenk: { label: "10K effort", lo: tp - 5, hi: tp + 5 },
     intervals: { label: "Interval (5K effort)", lo: fp - 5, hi: fp + 5 },
     shakeout: { label: "Shakeout", lo: mp + 75, hi: mp + 105 },
   };
@@ -84,6 +88,7 @@ export function zoneForWorkout(type) {
     case "tempo": return "tempo";
     case "intervals": return "intervals";
     case "shakeout": return "shakeout";
+    case "test": return "tenk";
     case "race": return "marathon";
     case "halfmarathon": return "halfmarathon";
     default: return null;
@@ -92,12 +97,13 @@ export function zoneForWorkout(type) {
 
 export function effortFromManual(miles, timeStr, source = "manual") {
   const parts = String(timeStr).split(":").map(Number);
-  if (parts.some(isNaN) || !miles) return null;
+  if (parts.length > 3 || parts.some((p) => !(p >= 0)) || !(miles > 0)) return null;
   let sec = 0;
   if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
   else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
   else sec = parts[0];
-  if (sec <= 0) return null;
+  const pace = sec / miles;
+  if (pace < 180 || pace > 1800) return null; // outside 3:00–30:00 a mile is a typo
   return { miles: Number(miles), seconds: sec, source };
 }
 
@@ -106,5 +112,6 @@ export const DISTANCE_PRESETS = [
   { label: "10K", miles: 6.21371 },
   { label: "10 miles", miles: 10 },
   { label: "Half marathon", miles: HALF_MI },
+  { label: "Marathon", miles: MARATHON_MI },
   { label: "Custom", miles: null },
 ];

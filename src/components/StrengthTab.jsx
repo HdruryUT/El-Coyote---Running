@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { EXERCISES, WARMUP, PHASES, POST_RACE, PRINCIPLES, SOURCES, phaseForWeek } from "../data/strength.js";
-import { PLAN } from "../data/plan.js";
+import { PLAN, BLOCK } from "../data/plan.js";
 import { currentPosition } from "../utils/schedule.js";
+import PageHeader from "./ui/PageHeader.jsx";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 
+// Finishes the page's headline for each phase.
+const STAGE = { foundation: "learn the lifts.", strength: "get heavy.", power: "get springy.", taper: "hold on to it.", race: "just wake up." };
 const DAY_LABEL = { Mon: "Monday", Fri: "Friday" };
 
 function weekRange(phase) {
@@ -28,19 +31,7 @@ export default function StrengthTab() {
 
   return (
     <div>
-      <div className="card">
-        <h2>Strength Training for Runners</h2>
-        <div className="sub">
-          A periodized program that tracks the running plan: two sessions a week, heavy early, more power at peak,
-          then tapering down into race day.
-        </div>
-        <ul style={{ margin: "0 0 4px", paddingLeft: 20 }}>
-          {PRINCIPLES.map((p) => (
-            <li key={p} style={{ marginBottom: 6 }}>{p}</li>
-          ))}
-        </ul>
-      </div>
-
+      <PageHeader context="Strength" lead={`${current.name}:`} rest={STAGE[current.key]} facts={[weekRange(current), "Monday + Friday"]} />
       {pos.state === "after" && (
         <div className="card">
           <h2>{POST_RACE.name}</h2>
@@ -88,7 +79,7 @@ export default function StrengthTab() {
       </div>
 
       {Object.entries(phase.sessions).map(([day, session]) => {
-        const items = session.blocks.flatMap((b) => b.items.map(([id]) => `${phase.key}::${day}::${id}`));
+        const items = session.blocks.flatMap((b) => b.items.map(([id]) => `${BLOCK.id}::${phase.key}::${day}::${id}`));
         const doneCount = items.filter((k) => checked[k]).length;
         const isToday = isCurrent && pos.dayName === day;
         return (
@@ -115,7 +106,7 @@ export default function StrengthTab() {
                 <h3>{block.name}</h3>
                 {block.items.map(([id, rx]) => {
                   const ex = EXERCISES[id];
-                  const key = `${phase.key}::${day}::${id}`;
+                  const key = `${BLOCK.id}::${phase.key}::${day}::${id}`;
                   const done = !!checked[key];
                   return (
                     <label className={`check ${done ? "done" : ""}`} key={key}>
@@ -145,6 +136,15 @@ export default function StrengthTab() {
         Form before load. End a set early rather than let your form break. Sharp or worsening pain means stop;
         ordinary muscle fatigue is fine. No equipment? Swap the trap bar for a heavy kettlebell or dumbbell deadlift,
         hop over a towel instead of a plate, and use a band for the chops.
+      </div>
+
+      <div className="card">
+        <h2>Why it works</h2>
+        <ul style={{ margin: "0 0 4px", paddingLeft: 20 }}>
+          {PRINCIPLES.map((p) => (
+            <li key={p} style={{ marginBottom: 6 }}>{p}</li>
+          ))}
+        </ul>
       </div>
 
       <div className="card">

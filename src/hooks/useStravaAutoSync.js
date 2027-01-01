@@ -4,7 +4,7 @@ import { stravaStatus, fetchActivitiesFromBackend } from "../services/strava.js"
 
 const STALE_MS = 15 * 60 * 1000;
 
-// Keeps synced Strava activities fresh without a trip to the Log tab: on load (and whenever the
+// Keeps synced Strava activities fresh without a trip to Connections: on load (and whenever the
 // app comes back to the foreground), if Strava is connected in this browser and the last sync
 // is over 15 minutes old, re-sync. Synced data lives per browser/device, so without this a
 // laptop could keep showing weeks-old mileage that the phone has already updated.
@@ -18,7 +18,8 @@ export function useStravaAutoSync() {
       if (running) return;
       try {
         const last = JSON.parse(localStorage.getItem("orca.activities.syncedAt") || "null");
-        if (last && Date.now() - new Date(last).getTime() < STALE_MS) return;
+        const have = (localStorage.getItem("orca.activities") || "null") !== "null";
+        if (have && last && Date.now() - new Date(last).getTime() < STALE_MS) return;
       } catch {
         /* unreadable — just sync */
       }
@@ -31,7 +32,7 @@ export function useStravaAutoSync() {
         setActivities(data);
         setSyncedAt(new Date().toISOString());
       } catch {
-        /* offline / Strava hiccup — keep what we have; the Log tab shows errors on manual sync */
+        /* offline / Strava hiccup — keep what we have; Connections shows errors on manual sync */
       } finally {
         running = false;
       }
