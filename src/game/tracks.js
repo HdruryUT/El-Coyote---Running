@@ -1,17 +1,17 @@
 // The two soundtracks, synthesized with the Web Audio API (no audio files). Each track is built
 // on a given AudioContext and output node, so the same code runs live or in an offline render.
 //
-//   day   — "Desert Ride": early-'70s desert folk-rock — two 12-string acoustics on an
-//           Em ↔ D6add9/F# vamp, round bass, bongos and shaker, a fingerpicked lead, hummed oohs.
-//   night — "Coyote Moon": a slow spaghetti-western piece in A minor over Am–G–F–E — twangy
-//           tremolo guitar with slapback echo, a heartbeat drum, a lonely whistle, and a
-//           coyote howling at the end of each pass.
+// Both are traditional cowboy songs (public domain), arranged like an old gunfighter-ballad
+// record: close men's harmonies up front, upright bass, brushes and a soft nylon guitar behind.
+//
+//   day   — "Red River Valley": an easy two-beat; harmonica, then the harmonies, then both.
+//   night — "Streets of Laredo": a slow waltz; the harmonies, a coyote far off, then a whistle.
 //
 // Plucked strings are Karplus–Strong: a burst of noise circulating in a short, slightly damped
-// delay line, rendered into a buffer (a few takes per note) and cached. In the day track each
-// instrument also rings through a model of its body, and the timing and touch are loosened.
+// delay line, rendered into a buffer (a few takes per note) and cached. Each instrument also
+// rings through a model of its body, and the timing and touch are loosened.
 //
-// createTrack(name, ctx, out, opts) → { ready, stepDur, loopSteps, level, play(step, time) }
+// createTrack(name, ctx, out) → { ready, stepDur, loopSteps, level, play(step, time) }
 // play() is called once per 16th note, slightly ahead of time, by the scheduler in audio.js.
 
 export const midiHz = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -53,7 +53,7 @@ function resources(ctx) {
   return r;
 }
 
-// An instrument's wooden body (or banjo head) as an impulse response: the direct sound plus a
+// An instrument's wooden body as an impulse response: the direct sound plus a
 // set of resonant modes ringing briefly — [frequency Hz, decay s, level]. Plucked or bowed
 // strings run through it, which is most of what makes them sound like a real instrument.
 function bodyIR(ctx, modes, { direct = 1, seconds = 0.25 } = {}) {
@@ -73,9 +73,9 @@ function bodyIR(ctx, modes, { direct = 1, seconds = 0.25 } = {}) {
 
 // A signal path for one instrument: body → tone shaping → stereo place → the mix and a reverb
 // send. Returns the node to play into.
-function instrument(ctx, out, reverb, { modes, direct, hp = 60, lp = 9000, pan = 0, send = 0.2, gain = 1, solo = false }) {
+function instrument(ctx, out, reverb, { modes, direct, hp = 60, lp = 9000, pan = 0, send = 0.2, gain = 1 }) {
   const input = ctx.createGain();
-  input.gain.value = solo ? 0 : gain; // `solo` here means "muted by someone else's solo"
+  input.gain.value = gain;
   const body = ctx.createConvolver();
   body.normalize = false; // keep the direct sound at its own level; the modes only colour it
   body.buffer = bodyIR(ctx, modes, { direct });
@@ -124,11 +124,8 @@ function noiseHit(ctx, dest, t, { type, freq, q = 1, peak, release }) {
 // bright: how sharp the pick's attack is · damp: how fast the highs die (0.5 = classic KS) ·
 // decay: overall sustain · pick: where along the string it's plucked (near the bridge = nasal).
 const STRINGS = {
-  steel: { bright: 0.7, damp: 0.47, decay: 0.9968, dur: 2.4, pick: 0.17 },  // dreadnought guitar
-  twang: { bright: 0.9, damp: 0.5, decay: 0.9975, dur: 3.0, pick: 0.1 },    // baritone electric
-  bass: { bright: 0.3, damp: 0.5, decay: 0.9945, dur: 1.5, pick: 0.22 },    // upright bass
-  banjo: { bright: 0.95, damp: 0.4, decay: 0.991, dur: 1.2, pick: 0.09 },   // five-string banjo
-  mando: { bright: 0.85, damp: 0.44, decay: 0.9935, dur: 0.9, pick: 0.13 }, // mandolin
+  nylon: { bright: 0.22, damp: 0.5, decay: 0.993, dur: 1.6, pick: 0.3 },  // soft, thumb-picked
+  bass: { bright: 0.3, damp: 0.5, decay: 0.9945, dur: 1.5, pick: 0.22 },  // upright bass
 };
 const VARIANTS = 3; // a few takes of each note, so repeats never sound copy-pasted
 
@@ -269,405 +266,274 @@ function coyote(ctx, dest, t, { gain = 0.1, yips = 0 } = {}) {
   }
 }
 
-// opts.solo (offline mixing only): render just one part of the day track.
-export function createTrack(name, ctx, out, opts = {}) {
-  return name === "night" ? coyoteMoon(ctx, out) : desertRide(ctx, out, opts);
+// A man humming "ooh": a buzzy source through the vocal tract's resonances, scooping gently into
+// each note, with vibrato that blooms late and a little air on top.
+function hum(ctx, dest, t, midi, len, gain) {
+  const f0 = midiHz(midi) * (1 + (Math.random() - 0.5) * 0.003);
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(f0 * 0.975, t);
+  o.frequency.exponentialRampToValueAtTime(f0, t + 0.09);
+  const vib = ctx.createOscillator(), vd = ctx.createGain();
+  vib.frequency.value = 4.8 + Math.random() * 0.7;
+  vd.gain.setValueAtTime(0, t);
+  vd.gain.linearRampToValueAtTime(f0 * 0.007, t + Math.max(0.5, Math.min(len, 0.9)));
+  vib.connect(vd).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(gain, t + 0.09);
+  g.gain.setValueAtTime(gain, t + Math.max(0.1, len - 0.08));
+  g.gain.linearRampToValueAtTime(0.0001, t + len + 0.1);
+  for (const [f, q, lvl] of [[330, 2.5, 1], [760, 6, 0.45], [2400, 7, 0.06]]) {
+    const bp = ctx.createBiquadFilter(), lg = ctx.createGain();
+    bp.type = "bandpass";
+    bp.frequency.value = f * (1 + (Math.random() - 0.5) * 0.05);
+    bp.Q.value = q;
+    lg.gain.value = lvl * 2.2;
+    o.connect(bp).connect(lg).connect(g);
+  }
+  const air = ctx.createBufferSource(), af = ctx.createBiquadFilter(), ag = ctx.createGain();
+  air.buffer = resources(ctx).noise;
+  air.loop = true;
+  af.type = "bandpass";
+  af.frequency.value = 1500;
+  af.Q.value = 0.6;
+  ag.gain.value = 0.05;
+  air.connect(af).connect(ag).connect(g);
+  g.connect(dest);
+  const end = t + len + 0.15;
+  for (const x of [o, vib]) { x.start(t); x.stop(end); }
+  air.start(t, Math.random() * 0.5);
+  air.stop(end);
 }
 
-// Melody notes: [16th step within the phrase, MIDI note, length in steps].
-const find = (notes, k) => notes.find(([at]) => at === k);
-
-// ---- Day: "Desert Ride" ----------------------------------------------------
-
-// Early-'70s desert folk-rock: two 12-string acoustics strumming a hypnotic two-chord vamp
-// (Em ↔ D6add9/F#, the open E and B ringing through both) in a loping 16th groove, a round
-// bass, bongos and shaker, a fingerpicked acoustic lead, and soft hummed harmonies — the tunes
-// are our own. Close and dry, like a small studio. 20 bars: guitars → the lead → the hum.
-function desertRide(ctx, out, { solo = null } = {}) {
-  const BPM = 122;
-  const STEP = 60 / BPM / 4;
-
-  // Open-position voicings, low → high strings.
-  const EM = { bass: 40, chord: [40, 47, 52, 55, 59, 64] };   // 0 2 2 0 0 0
-  const D69 = { bass: 42, chord: [42, 45, 50, 57, 59, 64] };  // 2 0 0 2 0 0
-  const SECTIONS = [["intro", 4], ["verse", 8], ["chorus", 8]];
-  const FORM = SECTIONS.flatMap(([name, len]) => Array.from({ length: len }, (_, at) => ({ name, at, ch: at % 2 ? D69 : EM })));
-
-  // Strums per 16th: D = down (all strings), U = up (top four), u = a ghosted upstroke.
-  const GTR_A = ["D", null, null, "u", "D", null, "U", null, null, "u", "U", null, "D", null, "U", null];
-  const GTR_B = ["D", null, "U", null, "D", null, "U", null, "D", null, "U", null, "D", null, "U", "u"];
-
-  // Our own lines, in E Dorian: [16th step in the 8 bars, MIDI note, length in steps].
-  const LEAD = [
-    [4, 71, 4], [8, 69, 2], [10, 67, 6],
-    [16, 66, 4], [20, 69, 4], [24, 71, 8],
-    [36, 74, 4], [40, 71, 4], [44, 69, 4],
-    [48, 71, 12], [60, 69, 4],
-    [64, 67, 4], [68, 69, 4], [72, 71, 4], [76, 74, 4],
-    [80, 76, 8], [88, 74, 4], [92, 71, 4],
-    [96, 69, 6], [102, 67, 2], [104, 64, 8],
-    [112, 66, 4], [116, 64, 12],
-  ];
-  const HUM = [
-    [0, 71, 8], [8, 69, 8], [16, 69, 16],
-    [32, 71, 6], [38, 74, 2], [40, 71, 8], [48, 69, 16],
-    [64, 67, 8], [72, 69, 8], [80, 71, 16],
-    [96, 74, 8], [104, 71, 8], [112, 69, 16],
-  ];
-  // A diatonic third below, in E Dorian (E F# G A B C# D), for the hum's harmony.
-  const DORIAN = [4, 6, 7, 9, 11, 1, 2];
-  const thirdBelow = (n) => {
-    const deg = DORIAN.indexOf(n % 12);
-    if (deg < 0) return n - 3;
-    const to = DORIAN[(deg + 5) % 7];
-    return n - ((n % 12) - to + 12) % 12;
-  };
-
-  // A small, dry room.
-  const room = ctx.createConvolver();
-  room.buffer = resources(ctx).room;
-  const wet = ctx.createGain();
-  wet.gain.value = 0.35;
-  room.connect(wet).connect(out);
-
-  const DREAD = [[106, 0.035, 1], [212, 0.03, 0.6], [262, 0.025, 0.5], [430, 0.02, 0.4], [640, 0.018, 0.3], [1080, 0.014, 0.25], [2250, 0.01, 0.2], [3500, 0.008, 0.15]];
-  const gtrL = instrument(ctx, out, room, { solo: solo && solo !== "guitars", modes: DREAD, direct: 1, hp: 90, lp: 9000, pan: -0.6, send: 0.18, gain: 0.5 });
-  const gtrR = instrument(ctx, out, room, { solo: solo && solo !== "guitars", modes: DREAD.map(([f, d, l]) => [f * 1.04, d, l]), direct: 1, hp: 110, lp: 9500, pan: 0.6, send: 0.18, gain: 0.42 });
-  const lead = instrument(ctx, out, room, { solo: solo && solo !== "lead", modes: DREAD, direct: 1, hp: 120, lp: 7000, pan: 0.1, send: 0.3, gain: 1.3 });
-  const bass = instrument(ctx, out, room, {
-    solo: solo && solo !== "bass", modes: [[64, 0.04, 0.8], [118, 0.03, 0.6], [205, 0.025, 0.4], [340, 0.02, 0.25]],
-    direct: 1, hp: 35, lp: 900, pan: 0, send: 0.06, gain: 0.55,
+// Harmonica: a reed (a buzz that's hollow in the low end) bent up into the note, with cupped
+// hands opening and closing over it — so its tone wavers along with its loudness.
+function harmonica(ctx, dest, t, midi, len, gain) {
+  const f0 = midiHz(midi), g = ctx.createGain(), tone = ctx.createBiquadFilter(), wah = ctx.createGain();
+  tone.type = "lowpass";
+  tone.Q.value = 1.2;
+  tone.frequency.setValueAtTime(1100, t);
+  tone.frequency.linearRampToValueAtTime(2300, t + 0.12);
+  const hands = ctx.createOscillator(), toTone = ctx.createGain(), toLevel = ctx.createGain();
+  hands.frequency.value = 5.2;
+  toTone.gain.setValueAtTime(0, t);
+  toTone.gain.linearRampToValueAtTime(450, t + Math.max(0.35, Math.min(len, 0.7)));
+  toLevel.gain.setValueAtTime(0, t);
+  toLevel.gain.linearRampToValueAtTime(0.18, t + Math.max(0.35, Math.min(len, 0.7)));
+  hands.connect(toTone).connect(tone.frequency);
+  hands.connect(toLevel).connect(wah.gain);
+  // One pitch for both waves: even slightly apart, they would cancel the note itself as they beat.
+  const reeds = [["sawtooth", 0.5], ["square", 0.28]].map(([type, level]) => {
+    const o = ctx.createOscillator(), l = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0 * 0.965, t);
+    o.frequency.exponentialRampToValueAtTime(f0, t + 0.08);
+    l.gain.value = level;
+    o.connect(l).connect(tone);
+    return o;
   });
-  const drums = ctx.createStereoPanner();
-  drums.pan.value = 0.3;
-  const drumLevel = ctx.createGain();
-  drumLevel.gain.value = solo && solo !== "drums" ? 0 : 1.6;
-  drumLevel.connect(drums);
-  drums.connect(out);
-  const ds = ctx.createGain();
-  ds.gain.value = 0.25;
-  drums.connect(ds).connect(room);
-  const voices = ctx.createGain();
-  voices.gain.value = solo && solo !== "hum" ? 0 : 1;
-  voices.connect(out);
-  const vs = ctx.createGain();
-  vs.gain.value = 0.5;
-  voices.connect(vs).connect(room);
+  tone.connect(wah).connect(g);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(gain, t + 0.045);
+  g.gain.setValueAtTime(gain, t + Math.max(0.05, len - 0.05));
+  g.gain.linearRampToValueAtTime(0.0001, t + len + 0.06);
+  g.connect(dest);
+  for (const x of [...reeds, hands]) { x.start(t); x.stop(t + len + 0.1); }
+}
 
-  // 12-string strum: each string is a pair — the four low ones with an octave string, the top
-  // two in unison — the pair a few ms and a few cents apart. That shimmer is the 12-string sound.
-  function strum12(dest, t, notes, { up = false, gain = 0.2, spread = 0.01, dur = null }) {
-    const order = up ? [...notes].reverse() : notes;
-    let at = loose(t, 0.005);
-    order.forEach((n, i) => {
-      const idx = notes.indexOf(n);
-      const g = vary(gain * (1 - i * 0.03), 0.12);
-      pluck(ctx, dest, at, n, "steel", { gain: g, dur, cents: -3 });
-      pluck(ctx, dest, at + 0.004, idx < 4 ? n + 12 : n, "steel", { gain: g * (idx < 4 ? 0.55 : 0.8), dur, cents: 4 });
-      at += spread * (0.7 + Math.random() * 0.6);
-    });
-  }
-  function guitar(dest, pattern, s, t, ch, level) {
-    const stroke = pattern[s];
-    if (!stroke) return;
-    const dur = STEP * 3.2; // strings ring until the next stroke damps them
-    if (stroke === "D") strum12(dest, t, ch.chord, { gain: (s % 4 === 0 ? 0.16 : 0.13) * level, spread: 0.011, dur });
-    else if (stroke === "U") strum12(dest, t, ch.chord.slice(-4), { up: true, gain: 0.09 * level, spread: 0.008, dur });
-    else strum12(dest, t, ch.chord.slice(-3), { up: true, gain: 0.04 * level, spread: 0.006, dur: STEP }); // ghost
-  }
+// ---- The band --------------------------------------------------------------
 
-  // Bass: round and short, the root with a push into the next bar.
-  const BASS = { 0: [0, 5], 6: [0, 2], 8: [0, 3], 11: [12, 1], 12: [0, 2], 14: [7, 2] };
-  function bassNote(t, midi, steps) {
-    const at = loose(t, 0.004);
-    pluck(ctx, bass, at, midi, "bass", { gain: vary(0.6, 0.1), dur: steps * STEP * 0.92 });
-    noiseHit(ctx, bass, at, { type: "lowpass", freq: 240, peak: 0.25, release: 0.04 });
-  }
+export function createTrack(name, ctx, out) {
+  return name === "night" ? streetsOfLaredo(ctx, out) : redRiverValley(ctx, out);
+}
 
-  // Bongos: a tuned skin (fundamental + the drumhead's inharmonic overtone), a little pitch
-  // bend down as the head relaxes, and the slap of the hand.
-  function bongo(t, high, gain) {
-    const f = high ? 410 : 285;
-    for (const [mult, lvl, dec] of [[1, 1, high ? 0.12 : 0.17], [1.59, 0.35, 0.06]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(f * mult * 1.12, t);
-      o.frequency.exponentialRampToValueAtTime(f * mult, t + 0.025);
-      env(g, t, gain * lvl, 0.002, dec);
-      o.connect(g).connect(drumLevel);
-      o.start(t);
-      o.stop(t + dec + 0.05);
+// Chords: the bass's two notes, the guitar's voicing, and the pitch classes singers harmonize on.
+const CHORDS = {
+  G: { root: 43, fifth: 38, notes: [55, 59, 62, 67], tones: [7, 11, 2] },
+  C: { root: 36, fifth: 43, notes: [55, 60, 64, 67], tones: [0, 4, 7] },
+  D: { root: 38, fifth: 45, notes: [54, 57, 62, 66], tones: [2, 6, 9] },
+  A: { root: 45, fifth: 40, notes: [52, 57, 61, 64], tones: [9, 1, 4] },
+  D7: { root: 38, fifth: 45, notes: [54, 57, 60, 66], tones: [2, 6, 9, 0] },
+};
+
+// The nearest chord note at least a minor third above: how the tenor finds his part.
+const tenorFor = (midi, chord) => {
+  let n = midi + 3;
+  while (!chord.tones.includes(n % 12)) n++;
+  return n;
+};
+
+// A tune as [beats from the verse's first downbeat, MIDI note, beats held] → scheduled by step.
+function layOut(sections, beatsPerBar, tune, totalSteps) {
+  const at = new Map();
+  let bar = 0;
+  for (const { part, bars } of sections) {
+    if (part) {
+      for (const [beat, midi, beats] of tune) {
+        const step = (bar * beatsPerBar + beat) * 4;
+        const k = (step + totalSteps) % totalSteps;
+        at.set(k, { part, midi, beats, bar: Math.max(0, Math.floor(beat / beatsPerBar)) });
+      }
     }
-    noiseHit(ctx, drumLevel, t, { type: "bandpass", freq: high ? 3200 : 2300, q: 1.2, peak: gain * 0.35, release: 0.012 });
+    bar += bars;
   }
-  const shaker = (t, gain) => noiseHit(ctx, drumLevel, t, { type: "bandpass", freq: 7500, q: 0.7, peak: gain, release: 0.045 });
-  function kick(t, gain) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(90, t);
-    o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
-    env(g, t, gain, 0.004, 0.22);
-    o.connect(g).connect(drumLevel);
-    o.start(t);
-    o.stop(t + 0.3);
-  }
-  const BONGOS = [[0, false, 0.2], [3, true, 0.1], [6, true, 0.15], [8, false, 0.17], [10, true, 0.11], [11, true, 0.08], [14, true, 0.15]];
+  return at;
+}
 
-  // Fingerpicked lead: a single string with a pick-hand accent, and a slide up into the note
-  // now and then (a second, quieter pluck a step below, cut short).
-  function leadNote(t, midi, steps) {
-    const at = loose(t, 0.006);
-    if (steps >= 4 && Math.random() < 0.35) pluck(ctx, lead, at - 0.06, midi - 2, "steel", { gain: 0.18, dur: 0.055 });
-    pluck(ctx, lead, at, midi, "steel", { gain: vary(0.42, 0.1), dur: steps * STEP * 0.98 });
-  }
+function band(ctx, out, { reverb, wet }) {
+  const room = ctx.createConvolver();
+  room.buffer = resources(ctx)[reverb];
+  const w = ctx.createGain();
+  w.gain.value = wet;
+  room.connect(w).connect(out);
 
-  // Hummed "ooh": a breathy voice — a buzzy source through the vocal tract's formants for "oo",
-  // with a gentle scoop into each note, vibrato that blooms late, and air on top.
-  function hum(t, midi, steps, gain) {
-    const len = steps * STEP, f0 = midiHz(midi);
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(f0 * 0.97, t);
-    o.frequency.exponentialRampToValueAtTime(f0, t + 0.09);
-    const vib = ctx.createOscillator(), vd = ctx.createGain();
-    vib.frequency.value = 5 + Math.random() * 0.5;
-    vd.gain.setValueAtTime(0, t);
-    vd.gain.linearRampToValueAtTime(f0 * 0.009, t + Math.min(len, 0.7));
-    vib.connect(vd).connect(o.frequency);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.08);
-    g.gain.setValueAtTime(gain, t + Math.max(0.1, len - 0.12));
-    g.gain.linearRampToValueAtTime(0.0001, t + len + 0.1);
-    for (const [f, q, lvl] of [[320, 6, 1], [780, 8, 0.4], [2500, 7, 0.05]]) {
-      const bp = ctx.createBiquadFilter(), lg = ctx.createGain();
-      bp.type = "bandpass";
-      bp.frequency.value = f * (1 + (Math.random() - 0.5) * 0.04);
-      bp.Q.value = q;
-      lg.gain.value = lvl * 3;
-      o.connect(bp).connect(lg).connect(g);
-    }
-    const air = ctx.createBufferSource(), af = ctx.createBiquadFilter(), ag = ctx.createGain();
-    air.buffer = resources(ctx).noise;
-    air.loop = true;
-    af.type = "bandpass";
-    af.frequency.value = 1800;
-    af.Q.value = 0.6;
-    ag.gain.value = 0.12;
-    air.connect(af).connect(ag).connect(g);
-    g.connect(voices);
-    const end = t + len + 0.15;
-    for (const x of [o, vib]) { x.start(t); x.stop(end); }
-    air.start(t, Math.random() * 0.5);
-    air.stop(end);
-  }
+  const bass = instrument(ctx, out, room, {
+    modes: [[64, 0.04, 0.8], [118, 0.03, 0.6], [205, 0.025, 0.4], [340, 0.02, 0.25]], hp: 35, lp: 800, send: 0.08, gain: 0.62,
+  });
+  const guitar = instrument(ctx, out, room, {
+    modes: [[102, 0.035, 1], [205, 0.03, 0.6], [290, 0.025, 0.4], [420, 0.02, 0.3]], hp: 110, lp: 2600, pan: -0.35, send: 0.25, gain: 0.5,
+  });
+  // A channel with a place in the stereo picture and its own share of the room.
+  const channel = (pan, send) => {
+    const g = ctx.createStereoPanner(), s = ctx.createGain();
+    g.pan.value = pan;
+    s.gain.value = send;
+    g.connect(out);
+    g.connect(s).connect(room);
+    return g;
+  };
+  const lead = channel(0, 0.5), tenor = channel(0.3, 0.55), low = channel(-0.3, 0.5);
+  const harp = channel(0.12, 0.6), drums = channel(0.2, 0.3);
+
+  return {
+    room,
+    bass: (t, midi, len, gain = 0.6) => pluck(ctx, bass, loose(t, 0.004), midi, "bass", { gain: vary(gain, 0.08), dur: len }),
+    // A brushed chord: thumb across the strings, quick and quiet.
+    chord(t, notes, len, gain) {
+      notes.forEach((n, i) => pluck(ctx, guitar, loose(t, 0.003) + i * 0.011, n, "nylon", { gain: vary(gain, 0.12), dur: len }));
+    },
+    pick: (t, midi, len, gain) => pluck(ctx, guitar, loose(t, 0.005), midi, "nylon", { gain: vary(gain, 0.1), dur: len }),
+    // Brushes on a snare: a soft pat, or a longer stir.
+    brush: (t, gain, long = false) => noiseHit(ctx, drums, loose(t, 0.003), { type: "bandpass", freq: long ? 2600 : 3400, q: 0.6, peak: gain, release: long ? 0.22 : 0.07 }),
+    // Three men singing: the tune, a tenor above it, and a bass holding the chord's root.
+    trio(t, midi, len, chord, gain) {
+      hum(ctx, lead, t, midi, len, gain);
+      hum(ctx, tenor, t + 0.012, tenorFor(midi, chord), len, gain * 0.6);
+    },
+    bassVoice: (t, chord, len, gain) => hum(ctx, low, t, chord.root < 43 ? chord.root + 12 : chord.root, len, gain),
+    harmonica(t, midi, len, chord, gain) {
+      harmonica(ctx, harp, t, midi, len, gain);
+      if (len > 0.8) { // long notes get a second reed underneath
+        let n = midi - 3;
+        while (!chord.tones.includes(n % 12)) n--;
+        harmonica(ctx, harp, t + 0.03, n, len - 0.03, gain * 0.35);
+      }
+    },
+    whistle: whistler(ctx, [harp], { gain: 0.085 }),
+  };
+}
+
+// ---- Day: "Red River Valley" -----------------------------------------------
+
+function redRiverValley(ctx, out) {
+  const BPM = 132, BEATS = 4, STEP = 60 / BPM / 4, BEAT = STEP * 4;
+  const SECTIONS = [{ bars: 4 }, { part: "harmonica", bars: 16 }, { part: "trio", bars: 16 }, { part: "both", bars: 16 }];
+  const VERSE = ["G", "G", "G", "G", "G", "G", "D7", "D7", "G", "G", "C", "C", "D7", "D7", "G", "G"].map((c) => CHORDS[c]);
+  // In G, sung low; the harmonica plays it an octave up.
+  const TUNE = [
+    [-2, 50, 1], [-1, 55, 1], [0, 59, 2], [2, 59, 1], [3, 57, 1], [4, 55, 2], [6, 57, 1], [7, 55, 1], [8, 52, 2], [10, 55, 3.5],
+    [14, 50, 1], [15, 55, 1], [16, 59, 2], [18, 55, 1], [19, 59, 1], [20, 62, 2], [22, 60, 1], [23, 59, 1], [24, 57, 5.5],
+    [30, 62, 1], [31, 60, 1], [32, 59, 2], [34, 59, 1], [35, 57, 1], [36, 55, 2], [38, 57, 1], [39, 59, 1], [40, 62, 2], [42, 60, 3.5],
+    [46, 52, 1], [47, 52, 1], [48, 50, 2], [50, 54, 1], [51, 55, 1], [52, 57, 2], [54, 59, 1], [55, 57, 1], [56, 55, 5.5],
+  ];
+  const bars = SECTIONS.reduce((n, s) => n + s.bars, 0), loopSteps = bars * BEATS * 4;
+  const tune = layOut(SECTIONS, BEATS, TUNE, loopSteps);
+  const b = band(ctx, out, { reverb: "room", wet: 0.5 });
 
   return {
     ready: Promise.resolve(),
     stepDur: STEP,
-    loopSteps: FORM.length * 16,
-    level: 0.8,
+    loopSteps,
+    level: 1,
     play(i, t) {
       const bar = Math.floor(i / 16), s = i % 16;
-      const { name, at, ch } = FORM[bar];
-      const intro = name === "intro";
+      const at = bar < 4 ? 12 + bar : (bar - 4) % 16; // the intro borrows the verse's last line
+      const ch = VERSE[at], next = VERSE[(at + 1) % 16];
 
-      // Guitars: the left one from the top, the right one joins after two bars.
-      guitar(gtrL, GTR_A, s, t, ch, 1);
-      if (!intro || at >= 2) guitar(gtrR, GTR_B, s, t, ch, 0.9);
-      if (intro && at < 2) return;
-
-      // Bass, hand drums and shaker.
-      const b = BASS[s];
-      if (b) bassNote(t, ch.bass + b[0], b[1]);
-      if (s === 0 || s === 8) kick(t, 0.3);
-      for (const [k, high, gain] of BONGOS) if (k === s) bongo(loose(t, 0.005), high, vary(gain, 0.15));
-      shaker(loose(t, 0.003), s % 4 === 2 ? 0.06 : s % 2 ? 0.022 : 0.036);
-
-      const k = at * 16 + s;
-      if (name === "verse") {
-        const n = find(LEAD, k);
-        if (n) leadNote(t, n[1], n[2]);
-      } else if (name === "chorus") {
-        const n = find(HUM, k);
-        if (n) {
-          hum(t, n[1], n[2], 0.11);
-          hum(t + 0.01, thirdBelow(n[1]), n[2], 0.08);
-        }
+      // Boom-chick: bass on one and three, guitar and brushes on two and four.
+      if (s === 0) b.bass(t, ch.root, BEAT * 1.7);
+      if (s === 8) b.bass(t, next !== ch && next.root > ch.root ? next.root - 1 : ch.fifth, BEAT * 1.5, 0.5);
+      if (s === 4 || s === 12) {
+        b.chord(t, ch.notes, BEAT * 0.55, 0.13);
+        b.brush(t, 0.05);
       }
+      if (s === 0 || s === 8) b.brush(t, 0.014, true);
+      if (s === 6 || s === 14) b.brush(t + STEP * 0.66, 0.018); // the lope between the beats
+
+      const n = tune.get(i);
+      if (n) {
+        const len = n.beats * BEAT * 0.96, c = VERSE[n.bar];
+        if (n.part !== "trio") b.harmonica(loose(t, 0.008), n.midi + 12, len, c, n.part === "both" ? 0.06 : 0.1);
+        if (n.part !== "harmonica") b.trio(loose(t, 0.008), n.midi, len, c, 0.15);
+      }
+      if (bar >= 20 && s === 0) b.bassVoice(t, ch, BEAT * 3.8, 0.07);
     },
   };
 }
 
-// ---- Night: "Coyote Moon" --------------------------------------------------
+// ---- Night: "Streets of Laredo" --------------------------------------------
 
-function coyoteMoon(ctx, out) {
-  const BPM = 66;
-  const STEP = 60 / BPM / 4;
-
-  // Andalusian cadence: Am – G – F – E. arp = the guitar's 8th-note picking pattern.
-  const AM = { root: 33, arp: [45, 52, 57, 60, 64, 60, 57, 52], tremolo: [57, 60, 64] };
-  const G = { root: 31, arp: [43, 50, 55, 59, 62, 59, 55, 50], tremolo: [55, 59, 62] };
-  const F = { root: 29, arp: [41, 48, 53, 57, 60, 57, 53, 48], tremolo: [53, 57, 60] };
-  const E = { root: 28, arp: [40, 47, 52, 56, 59, 56, 52, 47], tremolo: [52, 56, 59] };
-  const PROG = [AM, G, F, E];
-  // Sections: intro (guitar + heartbeat), the whistled tune, then the howl.
-  const SECTIONS = [["intro", 4], ["tune", 8], ["howl", 4]];
-  const STARTS = [];
-  SECTIONS.reduce((bar, [, len]) => (STARTS.push(bar), bar + len), 0);
-  const TOTAL = SECTIONS.reduce((n, [, len]) => n + len, 0);
-  const sectionAt = (bar) => {
-    for (let k = SECTIONS.length - 1; k >= 0; k--) if (bar >= STARTS[k]) return { name: SECTIONS[k][0], at: bar - STARTS[k] };
-  };
-
-  const MELODY = [
-    [0, 69, 4], [4, 76, 12],
-    [16, 74, 4], [20, 72, 4], [24, 71, 4], [28, 74, 4],
-    [32, 72, 12], [44, 69, 4],
-    [48, 71, 8], [56, 68, 4], [60, 64, 4],
-    [64, 69, 4], [68, 72, 4], [72, 76, 8],
-    [80, 79, 6], [86, 77, 2], [88, 76, 4], [92, 74, 4],
-    [96, 72, 6], [102, 74, 2], [104, 72, 4], [108, 69, 4],
-    [112, 71, 4], [116, 68, 4], [120, 69, 8],
+function streetsOfLaredo(ctx, out) {
+  const BPM = 88, BEATS = 3, STEP = 60 / BPM / 4, BEAT = STEP * 4;
+  const SECTIONS = [{ bars: 4 }, { part: "trio", bars: 16 }, { bars: 4 }, { part: "whistle", bars: 16 }];
+  const VERSE = ["D", "A", "D", "A", "D", "D", "A", "A", "D", "A", "D", "A", "D", "G", "A", "D"].map((c) => CHORDS[c]);
+  // In D, sung low; the whistle is two octaves up.
+  const TUNE = [
+    [-1, 57, 1], [0, 57, 1], [1, 55, 1], [2, 54, 1], [3, 55, 1], [4, 57, 1], [5, 55, 1], [6, 54, 1], [7, 52, 1], [8, 50, 1], [9, 49, 1], [10, 45, 1],
+    [11, 45, 1], [12, 50, 1], [13, 50, 1], [14, 50, 1], [15, 54, 1], [16, 52, 1], [17, 50, 1], [18, 52, 4.5],
+    [23, 57, 1], [24, 57, 1], [25, 55, 1], [26, 54, 1], [27, 55, 1], [28, 57, 1], [29, 55, 1], [30, 54, 1], [31, 52, 1], [32, 50, 1], [33, 49, 1], [34, 45, 1],
+    [35, 45, 1], [36, 50, 1], [37, 50, 1], [38, 50, 1], [39, 55, 1], [40, 54, 1], [41, 50, 1], [42, 52, 1], [43, 50, 1], [44, 49, 1], [45, 50, 1.8],
   ];
-
-  const hall = ctx.createConvolver();
-  hall.buffer = resources(ctx).ir;
-  const wet = ctx.createGain();
-  wet.gain.value = 0.42;
-  hall.connect(wet).connect(out);
-
-  // Twang guitar: tremolo → slapback echo → spring-ish hall.
-  const trem = ctx.createGain();
-  trem.gain.value = 0.7;
-  const lfo = ctx.createOscillator(), lfoDepth = ctx.createGain();
-  lfo.frequency.value = 5.2;
-  lfoDepth.gain.value = 0.3;
-  lfo.connect(lfoDepth).connect(trem.gain);
-  lfo.start();
-  const twangTone = ctx.createBiquadFilter();
-  twangTone.type = "peaking";
-  twangTone.frequency.value = 1800;
-  twangTone.gain.value = 5;
-  twangTone.connect(trem);
-  trem.connect(out);
-  trem.connect(hall);
-  const echo = ctx.createDelay(1);
-  echo.delayTime.value = STEP * 3;
-  const fb = ctx.createGain();
-  fb.gain.value = 0.3;
-  const echoTone = ctx.createBiquadFilter();
-  echoTone.type = "lowpass";
-  echoTone.frequency.value = 2200;
-  const echoOut = ctx.createGain();
-  echoOut.gain.value = 0.35;
-  trem.connect(echo);
-  echo.connect(echoTone).connect(fb).connect(echo);
-  echoTone.connect(echoOut).connect(out);
-
-  const whistle = whistler(ctx, [out, hall], { gain: 0.1 });
-
-  // Heartbeat: a low tom, "ba-dum".
-  function tom(t, gain) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(95, t);
-    o.frequency.exponentialRampToValueAtTime(48, t + 0.18);
-    env(g, t, gain, 0.004, 0.4);
-    o.connect(g);
-    g.connect(out);
-    g.connect(hall);
-    o.start(t);
-    o.stop(t + 0.5);
-  }
-
-  // A low drone under each bar, and a soft string pad in the howl section.
-  function drone(t, root, len, gain) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-    o.type = "triangle";
-    o.frequency.value = midiHz(root + 12);
-    f.type = "lowpass";
-    f.frequency.value = 300;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.8);
-    g.gain.setValueAtTime(gain, t + len - 0.3);
-    g.gain.linearRampToValueAtTime(0.0001, t + len + 0.4);
-    o.connect(f).connect(g).connect(out);
-    o.start(t);
-    o.stop(t + len + 0.5);
-  }
-  function pad(t, notes, len, gain) {
-    const g = ctx.createGain(), f = ctx.createBiquadFilter();
-    f.type = "lowpass";
-    f.frequency.value = 1100;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 1.2);
-    g.gain.setValueAtTime(gain, t + len - 0.4);
-    g.gain.linearRampToValueAtTime(0.0001, t + len + 0.8);
-    f.connect(g);
-    g.connect(out);
-    g.connect(hall);
-    for (const n of notes) for (const det of [-7, 7]) {
-      const o = ctx.createOscillator();
-      o.type = "sawtooth";
-      o.frequency.value = midiHz(n);
-      o.detune.value = det;
-      o.connect(f);
-      o.start(t);
-      o.stop(t + len + 0.9);
-    }
-  }
-  // Rattlesnake: a burst of noise chattering at ~45 Hz.
-  function rattle(t, dur, gain) {
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain();
-    const lfo2 = ctx.createOscillator(), amDepth = ctx.createGain();
-    s.buffer = resources(ctx).noise;
-    s.loop = true;
-    f.type = "highpass";
-    f.frequency.value = 4500;
-    lfo2.type = "square";
-    lfo2.frequency.value = 45;
-    amDepth.gain.value = 0.5;
-    am.gain.value = 0.5;
-    lfo2.connect(amDepth).connect(am.gain);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.15);
-    g.gain.setValueAtTime(gain, t + dur - 0.3);
-    g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(am).connect(g).connect(out);
-    for (const x of [s, lfo2]) { x.start(t); x.stop(t + dur + 0.05); }
-  }
+  const bars = SECTIONS.reduce((n, s) => n + s.bars, 0), loopSteps = bars * BEATS * 4;
+  const tune = layOut(SECTIONS, BEATS, TUNE, loopSteps);
+  const b = band(ctx, out, { reverb: "ir", wet: 0.5 });
+  const far = ctx.createGain(); // the coyote is mostly echo
+  far.gain.value = 0.35;
+  far.connect(out);
 
   return {
     ready: Promise.resolve(),
     stepDur: STEP,
-    loopSteps: TOTAL * 16,
-    level: 0.85,
+    loopSteps,
+    level: 1,
     play(i, t) {
-      const bar = Math.floor(i / 16), s = i % 16;
-      const sec = sectionAt(bar);
-      const ch = PROG[sec.at % 4];
-      const BAR = STEP * 16;
+      const bar = Math.floor(i / 12), s = i % 12;
+      const resting = bar < 4 || (bar >= 20 && bar < 24);
+      const at = resting ? 12 + (bar % 4) : (bar < 20 ? bar - 4 : bar - 24);
+      const ch = VERSE[at];
 
-      if (s === 0) drone(t, ch.root, BAR, 0.16);
-      if (s === 0) tom(t, sec.name === "intro" ? 0.35 : 0.5);
-      if (s === 3) tom(t, sec.name === "intro" ? 0.2 : 0.3);
-      if (sec.name !== "intro" && s === 8) tom(t, 0.18);
-
-      if (sec.name === "howl") {
-        // Tremolo-picked chords, a pad underneath, and the coyote.
-        if (s % 2 === 0) for (const n of ch.tremolo) pluck(ctx, twangTone, t, n, "twang", { gain: s % 4 === 0 ? 0.13 : 0.09, dur: STEP * 1.8 });
-        if (s === 0) pad(t, ch.tremolo.map((n) => n - 12), BAR, 0.03);
-        if (sec.at === 0 && s === 2) coyote(ctx, [out, hall], t, { gain: 0.07 });
-        if (sec.at === 2 && s === 4) coyote(ctx, [out, hall], t, { gain: 0.05, yips: 4 });
-      } else if (s % 2 === 0) {
-        // Picked arpeggio, the bass note of each bar ringing out.
-        const n = ch.arp[s / 2];
-        pluck(ctx, twangTone, t, n, "twang", { gain: s === 0 ? 0.3 : 0.18, dur: s === 0 ? null : STEP * 3 });
+      // Waltz: bass on one, then the guitar softly on two and three.
+      if (s === 0) b.bass(t, at % 2 && ch === VERSE[at - 1] ? ch.fifth : ch.root, BEAT * 2.4, 0.55);
+      if (s === 0) b.brush(t, 0.012, true);
+      if (s === 4 || s === 8) {
+        if (resting) b.pick(t, ch.notes[s === 4 ? 1 : 3], BEAT * 1.4, 0.24);
+        else b.chord(t, ch.notes.slice(0, 3), BEAT * 0.8, 0.1);
+        b.brush(t, 0.022);
       }
 
-      if (sec.name === "tune") {
-        const k = sec.at * 16 + s;
-        const n = find(MELODY, k);
-        if (n) whistle(t, n[1], n[2] * STEP);
+      const n = tune.get(i);
+      if (n) {
+        const len = n.beats * BEAT * 0.97, c = VERSE[n.bar];
+        if (n.part === "trio") b.trio(loose(t, 0.01), n.midi, len, c, 0.15);
+        else b.whistle(loose(t, 0.01), n.midi + 24, len);
       }
-      if (sec.name === "intro" && sec.at === 1 && s === 8) rattle(t, 1.4, 0.035);
+      // The singers hold the chord under the whistle; the bass voice is there throughout.
+      if (!resting && s === 0) {
+        b.bassVoice(t, ch, BEAT * 2.9, 0.07);
+        if (bar >= 24) b.trio(t, ch.notes[0], BEAT * 2.9, ch, 0.045);
+      }
+      if (bar === 20 && s === 4) coyote(ctx, [far, b.room], t, { gain: 0.05 });
+      if (bar === 22 && s === 4) coyote(ctx, [far, b.room], t, { gain: 0.03, yips: 4 });
     },
   };
 }

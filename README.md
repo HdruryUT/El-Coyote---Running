@@ -16,11 +16,12 @@ hat that wanders around it (tap the player name for its secret dance).
 | **Year** | Daily heatmap, miles by month, highlights |
 | **Connections** | Strava sync, manual token, demo data |
 
-**Day** is golden hour with an orange accent and "Desert Ride" (early-'70s desert folk-rock).
-**Night** is the Milky Way with a turquoise accent and "Coyote Moon" (a spaghetti-western piece).
+**Day** is golden hour with an orange accent and "Red River Valley" (harmonica and men's harmonies).
+**Night** is the Milky Way with a turquoise accent and "Streets of Laredo" (a slow waltz).
 **Auto** follows the real sun where you are (it asks for your location once and falls back to Orem).
 
-The music and ambience are synthesized live in the browser (no audio files) and only start after a
+Both are traditional cowboy songs in the public domain, arranged like an old gunfighter-ballad
+record. The music and ambience are synthesized live in the browser (no audio files) and only start after a
 click (browser rule). Photo credits are in `public/backdrops/CREDITS.txt`, the cat model's in
 `public/models/CREDITS.txt`, and both are in the app footer.
 

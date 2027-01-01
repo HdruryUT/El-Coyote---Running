@@ -1,8 +1,8 @@
 // Time of day — each changes the desert photo + recolours the UI and has its own soundtrack
 // (src/game/tracks.js). Auto follows the real sun where you are, dusk and all.
 const MODES = [
-  { id: "day", label: "Day", title: "Day · golden hour · Desert Ride soundtrack" },
-  { id: "night", label: "Night", title: "Night · moonlight · Coyote Moon soundtrack" },
+  { id: "day", label: "Day", title: "Day · golden hour · Red River Valley" },
+  { id: "night", label: "Night", title: "Night · moonlight · Streets of Laredo" },
   { id: "auto", label: "Auto", title: "Auto · follows the real sun where you are" },
 ];
 
