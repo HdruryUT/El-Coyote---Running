@@ -1,31 +1,31 @@
 # El Coyote — Marathon Training App
 
-The app is styled after a ranch-outfitter cap — brown canvas, orange rope, cream embroidery
-thread — over a 3D desert: your character turns on a sandstone rock ringed by a lasso, with
-saguaros, a campfire and mesas behind, where a coyote howls from the mesa top. A black cat in a
-cowboy hat wanders the scene (tap the player name for its secret dance).
+Training for the **Utah Valley Marathon, June 5, 2027** (goal 2:48:00), in a western dashboard:
+glass cards over a real desert photo, with a hologram of you on Home and a black cat in a cowboy
+hat that wanders around it (tap the player name for its secret dance).
 
-Two times of day, switched in the top bar, each with its own look and soundtrack:
-- **Day** — golden hour, the cap's orange accent; "Desert Ride", early-'70s desert folk-rock
-  (12-string guitars on a two-chord vamp, bongos, a fingerpicked lead, hummed harmonies).
-- **Night** — moonlight, a turquoise accent; "Coyote Moon", a spaghetti-western piece
-  (tremolo guitar, a lonely whistle, and a coyote howling).
+| Page | What's there |
+|---|---|
+| **Home** | Verse of the day, hologram, today, this week, latest run, training load, goal check, and a tile for every page |
+| **Calendar** | Month grid of planned vs. done, and the 22-week block |
+| **Analyzer** | One run: heart rate, pace and elevation with a scrubber, mile splits, zones, route |
+| **Strength** | Monday and Friday sessions for the current phase |
+| **Fuel** | Fuel calculator, eating, grocery |
+| **Race** | Race-day plan with the watch workout, gear, and the archived Escalante course |
+| **Paces** | Training paces from a recent run, and the race goal |
+| **Year** | Daily heatmap, miles by month, highlights |
+| **Connections** | Strava sync, manual token, demo data |
 
-A third option, **Auto**, follows the real sun where you are (it asks for your location once
-and falls back to Orem): golden hour while the sun is up, blending through dusk to moonlight.
+**Day** is golden hour with an orange accent and "Desert Ride" (early-'70s desert folk-rock).
+**Night** is the Milky Way with a turquoise accent and "Coyote Moon" (a spaghetti-western piece).
+**Auto** follows the real sun where you are (it asks for your location once and falls back to Orem).
 
-The first visit in a session opens with a camera sweep over the mesas (click to skip). With
-sound on, a campfire crackles under the music, with wind by day and crickets at night. Your race
-result shows in the header and on the Dashboard: set it in `RACE_RESULT` in `src/data/plan.js`.
+The music and ambience are synthesized live in the browser (no audio files) and only start after a
+click (browser rule). Photo credits are in `public/backdrops/CREDITS.txt`, the cat model's in
+`public/models/CREDITS.txt`, and both are in the app footer.
 
-Both soundtracks are synthesized live in the browser (no audio files). Music only starts after a
-click (browser rule); the **Sound** button mutes it. The cat model's credit is in
-`public/models/CREDITS.txt` and the app footer.
-
-A local React app for your October 10, 2026 marathon. Tabs: **Dashboard, Schedule, Strength,
-Fuel Calc, Eating, Grocery, Gear, Race Day, Log,** and **Paces & Strava**. It personalizes every
-workout's target pace from a recent run — pulled from Strava or entered by hand — and
-includes an at-a-glance dashboard.
+The verse changes at midnight, with one for each date of the year, from the King James Version
+(`src/data/verses.js`).
 
 ---
 
@@ -68,14 +68,14 @@ so your scan stays on your machine; remove that line if you do want it on the li
 
 ## Personalize paces
 
-Open **Paces & Strava**:
+Train at the fitness you have now, not at goal pace. On **Paces**, enter a recent race or use your
+fittest synced run. After each checkpoint (10K on March 27, half on April 24), revisit the goal
+there; the race watch plan follows it. On **Connections**:
 
-- **Try with demo data** — instant sample paces.
-- **Enter a recent run** — distance + time; predicts your marathon (Riegel) and derives
-  easy / long / tempo / interval / goal-marathon paces.
-- **Connect Strava** — one-time authorization, then the app pulls your fittest recent run
-  itself, no tokens. Requires the app to be deployed (see below). Locally, before you've
-  deployed, use the manual-token fallback in the same card instead.
+- **Load demo data** — a made-up year of running, to try every page.
+- **Connect Strava** — one-time authorization, then the app syncs
+  everything since January 2026 itself, no tokens. Requires the app to be deployed (see below). Locally, before you've
+  deployed, use the manual token on the same page instead.
 
 ### Connect Strava (one-time setup, after deploying)
 
@@ -86,25 +86,28 @@ wired up. To turn it on:
 
 1. **Register a Strava API application** at <https://www.strava.com/settings/api>.
    - **Authorization Callback Domain**: your Vercel domain with no `https://` or path —
-     e.g. `project-hermes.vercel.app`, or your custom domain if you set one.
+     e.g. `your-app.vercel.app`, or your custom domain if you set one.
    - Note the **Client ID** and **Client Secret** it gives you.
 2. **Add environment variables in Vercel** — Project → Settings → Environment Variables:
    - `STRAVA_CLIENT_ID` — the Client ID from step 1.
    - `STRAVA_CLIENT_SECRET` — the Client Secret from step 1. Never commit this or prefix
      it with `VITE_` (that would ship it to the browser).
 3. **Redeploy** (env var changes need a fresh deploy to take effect).
-4. In the app, **Paces & Strava → Connect Strava**. You'll approve access on Strava's site
-   once; after that, "Sync latest run & set paces" always fetches fresh data — no more
-   tokens.
+4. In the app, **Connections → Connect Strava**. You'll approve access on Strava's site
+   once; after that it stays in sync.
+
+The Analyzer's second-by-second charts use Strava's activity streams. Strava may require approval
+for those; without them it shows splits and summary numbers. Heart rate zones use the max heart rate
+you enter in the Analyzer.
 
 Testing locally with the backend live requires the Vercel CLI (`vercel dev`, after
 `vercel link` and `vercel env pull`) — plain `npm run dev` doesn't run the `/api` functions,
-which is exactly when the manual-token fallback in the Connect Strava card is useful.
+which is when the manual token is useful.
 
 ### Strava access token (manual fallback, works without deploying)
 
 1. <https://www.strava.com/settings/api> → create an app (callback domain `localhost`).
-2. Copy **Your Access Token** into the token field in the Connect Strava card.
+2. Copy **Your Access Token** into the token field on Connections.
 3. Tokens expire after a few hours; regenerate and re-paste when needed.
 
 ---
@@ -114,60 +117,36 @@ which is exactly when the manual-token fallback in the Connect Strava card is us
 ```
 api/                      Vercel serverless functions (only live once deployed)
 ├─ _lib/strava.js         shared cookie + token-refresh helpers (not itself an endpoint)
-└─ strava/
-   ├─ login.js            redirect to Strava's OAuth consent screen
-   ├─ callback.js         exchange the auth code, store a refresh token (httpOnly cookie)
-   ├─ activities.js       refresh the access token, proxy "list activities"
-   ├─ status.js           tells the frontend whether Strava is connected
-   └─ disconnect.js       clears the stored refresh token
+└─ strava/                login, callback, status, disconnect, activities (list), activity (one run)
 
-public/models/me.glb      your 3D scan (optional, git-ignored — see "Your 3D character")
-public/models/cat.glb     the cat model (CC-BY 3.0, credited)
-public/favicon.svg        the El Coyote patch logo
+public/backdrops/         the day and night desert photos, desktop and phone sizes
+public/models/            cat.glb, and your own me.glb (optional, git-ignored)
 
 src/
-├─ main.jsx
-├─ App.jsx                game shell: HUD bar, menu, stage, panel, countdown, pace state
-├─ styles.css             El Coyote theme (Day/Night CSS variables) + per-tab styles
-├─ game/
-│  ├─ scene.js            three.js desert: sky, mesas, howling coyote, saguaros, campfire, rock, lasso, hologram/scan
-│  ├─ hat.js              the cowboy hat (worn by the hologram and the cat)
-│  ├─ cat.js              the roaming black cat (procedural walk/trot/sit/dance on a rigged model)
-│  ├─ Arena.jsx           mounts the scene and frames the figure on the stage area
-│  ├─ tracks.js           the two synthesized soundtracks ("Desert Ride", "Coyote Moon")
-│  ├─ audio.js            playback, crossfading between tracks, menu sounds
-│  ├─ ambience.js         campfire crackle, wind and crickets under the music
-│  └─ tumbleweed.js       tumbleweeds blowing across the desert
+├─ App.jsx                navigation, time of day and sound
+├─ styles.css             theme (Day/Night CSS variables) and all styles
+├─ pages/                 one file per page
+├─ components/            the cards and sub-tabs the pages use
+│  └─ ui/                 sidebar, page header, glass card, charts
+├─ hooks/                 stored settings, goal, Strava sync, clock
+├─ game/                  three.js stage: hologram/scan, rock, lasso, hat, cat; music and ambience
 ├─ data/
-│  ├─ plan.js             the 10-week schedule + phase colors
-│  ├─ strength.js         periodized strength + plyometric program (phases follow the plan)
-│  └─ nutrition.js        eating schedule (evening runner), grocery, race-day, gear, race pacing plan
-├─ utils/
-│  ├─ paces.js            Riegel predictor + training-pace zones
-│  ├─ fuel.js             carb/fluid/sodium estimator for long runs
-│  ├─ schedule.js         "where am I in the plan today" + race countdown helpers
-│  ├─ log.js              matches synced Strava runs to plan weeks (planned vs. actual mileage)
-│  └─ sun.js              sun height at a time and place (for the Auto time of day)
-├─ services/strava.js     Strava fetch (manual token + connect-once backend) + demo data
-├─ hooks/useLocalStorage.js
-└─ components/
-   ├─ CoyoteLogo.jsx      the coyote patch logo
-   ├─ DashboardTab.jsx    home: countdown, today, this week, progress, paces
-   ├─ MileageChart.jsx    weekly planned-mileage chart with actual-miles overlay
-   ├─ LogTab.jsx          Training Log: weekly actual vs. target + recent-run feed
-   ├─ SettingsTab.jsx     the Paces & Strava tab
-   ├─ icons.jsx           line-icon set for the sidebar nav
-   └─ …Tab.jsx            one file per tab
+│  ├─ blocks/             one file per race: weeks, pacing, checkpoints, result
+│  ├─ plan.js             picks the active block
+│  ├─ strength.js, nutrition.js, verses.js
+├─ utils/                 paces, schedule, stats, fuel, watch plan, sun, demo data
+└─ services/strava.js     Strava fetch and storage
 ```
 
 ## Tweaking
 
-- Workouts / distances / phase colors → `src/data/plan.js`
-- Meals, grocery, race-day, gear → `src/data/nutrition.js`
-- How paces are derived → `computeZones` in `src/utils/paces.js`
-- Colors / theme → CSS variables at the top of `src/styles.css`
-- 3D desert (sky, mesas, props, lighting per time of day) → `THEME` in `src/game/scene.js`;
-  music → `src/game/tracks.js`
+- Workouts, distances, checkpoints → `src/data/blocks/utah-valley-2027.js`
+- Race result, once it's run → `result` in the same file
+- Race-day pacing → `pacing` in the same file. It's even pace until the course profile is added.
+- A new race → add a block file and make it active in `src/data/plan.js`
+- Meals, grocery, race morning, gear → `src/data/nutrition.js`
+- Colors → the variables at the top of `src/styles.css`
+- Desert photos → replace the files in `public/backdrops/` (and update the credits)
 
 ## Notes
 
