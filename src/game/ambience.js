@@ -1,14 +1,14 @@
 // Desert ambience under the music, all synthesized: the campfire (a low roar, crackles, the odd
-// pop and a hiss of sap), wind that gusts and dies, and crickets once it's dark. By day the wind
-// carries it and the fire is quiet; at night the fire and crickets come forward.
+// pop and a hiss of sap), wind that gusts and dies, and crickets once it's dark. The steady noise
+// (wind, roar, hiss) is kept to a whisper so the music stays clean.
 //
 // createAmbience(ctx, out) → { start(), stop(), setMode(name), schedule(until) }
 // schedule() lays down the random events (crackles, chirps) up to a time — the live player
 // calls it on a timer; an offline render can call it directly.
 
 const LEVELS = {
-  day: { fire: 0.45, wind: 1, crickets: 0 },
-  night: { fire: 1, wind: 0.45, crickets: 1 },
+  day: { fire: 0.45, wind: 0.22, crickets: 0 },
+  night: { fire: 1, wind: 0.1, crickets: 1 },
 };
 
 export function createAmbience(ctx, out) {
@@ -43,10 +43,10 @@ export function createAmbience(ctx, out) {
     const s = loopNoise(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
     lp.type = "lowpass";
     lp.frequency.value = 220;
-    g.gain.value = 0.3;
+    g.gain.value = 0.07;
     const lfo = ctx.createOscillator(), depth = ctx.createGain();
     lfo.frequency.value = 0.23;
-    depth.gain.value = 0.1;
+    depth.gain.value = 0.023;
     lfo.connect(depth).connect(g.gain);
     s.connect(lp).connect(g).connect(fire);
     nodes.push(s, lfo);
@@ -93,7 +93,7 @@ export function createAmbience(ctx, out) {
     hp.frequency.value = 3500;
     const len = 0.4 + Math.random() * 0.9;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.025, t + 0.08);
+    g.gain.linearRampToValueAtTime(0.008, t + 0.08);
     g.gain.linearRampToValueAtTime(0.0001, t + len);
     s.connect(hp).connect(g).connect(fire);
     s.start(t, Math.random());
