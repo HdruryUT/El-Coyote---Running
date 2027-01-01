@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { stravaStatus, fetchActivitiesFromBackend, fetchActivities } from "../services/strava.js";
-import { weeklyMileageThroughToday, recentRuns, demoActivities } from "../utils/log.js";
+import { weeklyMileageThroughToday, recentRuns } from "../utils/log.js"; import { demoActivities } from "../utils/demo.js";
 import { currentPosition } from "../utils/schedule.js";
 import { fmtPace } from "../utils/paces.js";
 import { PHASE_COLOR } from "../data/plan.js";

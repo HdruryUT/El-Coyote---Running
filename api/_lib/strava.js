@@ -51,3 +51,22 @@ export async function refreshAccessToken(refreshToken) {
   if (!res.ok) return null;
   return res.json(); // { access_token, refresh_token, expires_at }
 }
+
+// The access token for this browser's connected athlete, rotating the refresh cookie when Strava
+// does. Answers the request itself (401) and returns null when there isn't one.
+export async function accessTokenFor(req, res) {
+  const refreshToken = getRefreshToken(req);
+  if (!refreshToken) {
+    res.status(401).json({ error: "not_connected" });
+    return null;
+  }
+  const tokenData = await refreshAccessToken(refreshToken);
+  if (!tokenData) {
+    res.status(401).json({ error: "reauth_required" });
+    return null;
+  }
+  if (tokenData.refresh_token && tokenData.refresh_token !== refreshToken) {
+    setRefreshCookie(res, tokenData.refresh_token);
+  }
+  return tokenData.access_token;
+}

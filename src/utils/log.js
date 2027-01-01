@@ -9,7 +9,7 @@ function addDays(date, n) {
   return d;
 }
 
-function dateKey(d) {
+export function dateKey(d) {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
@@ -28,37 +28,6 @@ export function plannedDaysThroughToday(now = new Date()) {
     });
   });
   return out;
-}
-
-// Synthetic Strava-shaped activities spanning the actual plan dates, for the Log tab's demo
-// button — unlike services/strava.js DEMO_RUNS (recent runs relative to "today", used to demo
-// pace-setting), these need to fall on real plan days to demonstrate matching.
-export function demoActivities(now = new Date()) {
-  const days = plannedDaysThroughToday(now);
-  const acts = [];
-  let id = 1;
-  days.forEach((d, i) => {
-    if (d.isToday) return;
-    const miles = d.planned.miles || 0;
-    if (miles > 0) {
-      if (i % 7 === 2) return; // deterministically "missed" every so often
-      const factor = i % 5 === 0 ? 0.6 : 1 + ((i % 3) - 1) * 0.05;
-      const actualMiles = Math.round(miles * factor * 10) / 10;
-      const secPerMile = 480 + (i % 4) * 20;
-      acts.push({
-        id: id++, name: d.planned.label, type: "Run", sport_type: "Run",
-        start_date: d.date.toISOString(), start_date_local: d.date.toISOString(),
-        distance: actualMiles * 1609.344, moving_time: Math.round(actualMiles * secPerMile),
-      });
-    } else if (i % 11 === 0) {
-      acts.push({
-        id: id++, name: "Easy extra jog", type: "Run", sport_type: "Run",
-        start_date: d.date.toISOString(), start_date_local: d.date.toISOString(),
-        distance: 3 * 1609.344, moving_time: 3 * 540,
-      });
-    }
-  });
-  return acts;
 }
 
 // Actual miles run per plan week (index-aligned with PLAN), for overlaying onto the
