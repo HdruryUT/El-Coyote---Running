@@ -50,28 +50,11 @@ export function IconEating({ size = 18 }) {
   );
 }
 
-export function IconGrocery({ size = 18 }) {
-  return (
-    <Svg size={size}>
-      <path d="M6 8h12l-1 12.5H7L6 8Z" />
-      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-    </Svg>
-  );
-}
-
 export function IconFlag({ size = 18 }) {
   return (
     <Svg size={size}>
       <path d="M6 3v18" />
       <path d="M6 4.5h12l-3 3.75 3 3.75H6" />
-    </Svg>
-  );
-}
-
-export function IconShirt({ size = 18 }) {
-  return (
-    <Svg size={size}>
-      <path d="M8 4 12 6l4-2 3 3-3 3v10H8V10L5 7l3-3Z" />
     </Svg>
   );
 }
@@ -86,31 +69,47 @@ export function IconGauge({ size = 18 }) {
   );
 }
 
-export function IconDroplet({ size = 18 }) {
-  return (
-    <Svg size={size}>
-      <path d="M12 3.5c3 3.8 6 7.2 6 10.8a6 6 0 0 1-12 0c0-3.6 3-7 6-10.8Z" />
-    </Svg>
-  );
-}
-
-export function IconLog({ size = 18 }) {
-  return (
-    <Svg size={size}>
-      <rect x="4.5" y="3.5" width="15" height="17" rx="2.5" />
-      <path d="M9 3.5v3h6v-3" />
-      <path d="m8.5 12 2 2 4-4.5" />
-      <path d="M8 16.5h8" />
-    </Svg>
-  );
-}
-
 export function IconDumbbell({ size = 18 }) {
   return (
     <Svg size={size}>
       <path d="M4 10v4M2.5 9.5v5M6.5 8v8" />
       <path d="M20 10v4M21.5 9.5v5M17.5 8v8" />
       <path d="M6.5 12h11" />
+    </Svg>
+  );
+}
+
+export function IconPulse({ size = 18 }) {
+  return (
+    <Svg size={size}>
+      <path d="M3 12.5h4l2.5-7 4.5 13 2.5-6H21" />
+    </Svg>
+  );
+}
+
+export function IconYear({ size = 18 }) {
+  return (
+    <Svg size={size}>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+      <path d="M8 5.5H4.5c0 3 1.3 4.7 3.8 5M16 5.5h3.5c0 3-1.3 4.7-3.8 5" />
+      <path d="M12 13v4M8.5 20h7M10 20v-1.5a2 2 0 0 1 4 0V20" />
+    </Svg>
+  );
+}
+
+export function IconLink({ size = 18 }) {
+  return (
+    <Svg size={size}>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </Svg>
+  );
+}
+
+export function IconMore({ size = 18 }) {
+  return (
+    <Svg size={size}>
+      <path d="M5 7h14M5 12h14M5 17h14" />
     </Svg>
   );
 }

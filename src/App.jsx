@@ -1,165 +1,61 @@
-import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { computeZones } from "./utils/paces.js";
-import { daysUntilRace, currentPosition, raceIsRun } from "./utils/schedule.js";
-import { sunElevation, nightness, DEFAULT_PLACE } from "./utils/sun.js";
-import { RACE_RESULT } from "./data/plan.js";
+import { bestEffort, everyRun } from "./services/strava.js";
+import { bodyStatus } from "./utils/bodyStatus.js";
 import { useLocalStorage } from "./hooks/useLocalStorage.js";
 import { useStravaAutoSync } from "./hooks/useStravaAutoSync.js";
-import { bodyStatus } from "./utils/bodyStatus.js";
+import { useStrava } from "./hooks/useStrava.js";
+import { useToday } from "./hooks/useToday.js";
+import { useTimeOfDay } from "./hooks/useTimeOfDay.js";
 import { setSoundEnabled, setTrack, unlockAudio, playHover, playSelect } from "./game/audio.js";
-import CoyoteLogo from "./components/CoyoteLogo.jsx";
-import DashboardTab from "./components/DashboardTab.jsx";
-import ScheduleTab from "./components/ScheduleTab.jsx";
-import EatingTab from "./components/EatingTab.jsx";
-import GroceryTab from "./components/GroceryTab.jsx";
-import RaceDayTab from "./components/RaceDayTab.jsx";
-import GearTab from "./components/GearTab.jsx";
-import SettingsTab from "./components/SettingsTab.jsx";
-import FuelCalcTab from "./components/FuelCalcTab.jsx";
-import StrengthTab from "./components/StrengthTab.jsx";
-import LogTab from "./components/LogTab.jsx";
-import { IconHome, IconCalendar, IconEating, IconGrocery, IconFlag, IconShirt, IconGauge, IconDroplet, IconDumbbell, IconLog } from "./components/icons.jsx";
+import Backdrop from "./components/Backdrop.jsx";
+import Sidebar from "./components/ui/Sidebar.jsx";
+import { ModeToggle, SoundToggle } from "./components/Toggles.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import CalendarPage from "./pages/CalendarPage.jsx";
+import AnalyzerPage from "./pages/AnalyzerPage.jsx";
+import YearPage from "./pages/YearPage.jsx";
+import StrengthPage from "./components/StrengthTab.jsx";
+import FuelPage from "./pages/FuelPage.jsx";
+import RacePage from "./pages/RacePage.jsx";
+import PacesPage from "./pages/PacesPage.jsx";
+import ConnectionsPage from "./pages/ConnectionsPage.jsx";
+import { IconHome, IconCalendar, IconPulse, IconYear, IconDumbbell, IconEating, IconFlag, IconGauge, IconLink } from "./components/icons.jsx";
 
-// three.js is big — load the 3D arena separately so the menu and panel paint immediately.
-const Arena = lazy(() => import("./game/Arena.jsx"));
-
-const TABS = [
-  { id: "dashboard", label: "Dashboard", Icon: IconHome },
-  { id: "schedule", label: "Schedule", Icon: IconCalendar },
-  { id: "strength", label: "Strength", Icon: IconDumbbell },
-  { id: "fuel", label: "Fuel Calc", Icon: IconDroplet },
-  { id: "eating", label: "Eating", Icon: IconEating },
-  { id: "grocery", label: "Grocery", Icon: IconGrocery },
-  { id: "gear", label: "Gear", Icon: IconShirt },
-  { id: "raceday", label: "Race Day", Icon: IconFlag },
-  { id: "log", label: "Log", Icon: IconLog },
-  { id: "paces", label: "Paces & Strava", Icon: IconGauge },
+// `about` is the line on the page's tile on Home.
+const PAGES = [
+  { id: "home", label: "Home", Icon: IconHome },
+  { id: "calendar", label: "Calendar", Icon: IconCalendar, about: "Every workout to race day, planned against done." },
+  { id: "analyzer", label: "Analyzer", Icon: IconPulse, about: "Any run up close: pace, heart rate, splits." },
+  { id: "strength", label: "Strength", Icon: IconDumbbell, about: "Monday and Friday sessions for this phase." },
+  { id: "fuel", label: "Fuel", Icon: IconEating, about: "Long-run fueling, daily eating, groceries." },
+  { id: "race", label: "Race", Icon: IconFlag, about: "Pacing, watch plan, race morning and gear." },
+  { id: "paces", label: "Paces", Icon: IconGauge, about: "Training paces, and how close the goal is." },
+  { id: "year", label: "Year", Icon: IconYear, about: "Every day you trained, and the best of it." },
+  { id: "connections", label: "Connections", Icon: IconLink, about: "Strava: what's synced and when." },
 ];
 
-// Time of day — each relights the desert + recolours the UI and has its own soundtrack
-// (src/game/tracks.js). Auto follows the real sun where you are, dusk and all.
-const MODES = [
-  { id: "day", label: "Day", title: "Day · golden hour · Desert Ride soundtrack" },
-  { id: "night", label: "Night", title: "Night · moonlight · Coyote Moon soundtrack" },
-  { id: "auto", label: "Auto", title: "Auto · follows the real sun where you are" },
-];
-
-const SunIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-    <circle cx="12" cy="12" r="4.5" fill="currentColor" />
-    <path d="M12 2.5v2.5M12 19v2.5M2.5 12h2.5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
-  </svg>
-);
-const MoonIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor" /></svg>
-);
-// Auto: the sun half-set on the horizon.
-const HorizonIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-    <path d="M6.5 16a5.5 5.5 0 0 1 11 0Z" fill="currentColor" />
-    <path d="M2.5 19.5h19M12 4.5v2.5M4.6 8.6l1.8 1.8M19.4 8.6l-1.8 1.8" />
-  </svg>
-);
-const MODE_ICON = { day: SunIcon, night: MoonIcon, auto: HorizonIcon };
-
-function ModeToggle({ mode, onSelect }) {
-  return (
-    <div className="mode-toggle" role="radiogroup" aria-label="Colour mode and soundtrack">
-      {MODES.map((m) => {
-        const Icon = MODE_ICON[m.id];
-        return (
-        <button
-          key={m.id}
-          role="radio"
-          aria-checked={mode === m.id}
-          className={`mode-btn mode-${m.id} ${mode === m.id ? "active" : ""}`}
-          onClick={() => onSelect(m.id)}
-          title={m.title}
-        >
-          <span className="mode-dot" aria-hidden="true"><Icon /></span>
-          <span className="mode-label">{m.label}</span>
-        </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function SoundToggle({ on, onToggle }) {
-  return (
-    <button className={`sound-toggle ${on ? "on" : ""}`} onClick={onToggle} title={on ? "Mute music" : "Play music"}>
-      <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>
-      <span>{on ? "Sound on" : "Sound off"}</span>
-    </button>
-  );
-}
+// Coming back from Strava's sign-in, land on Connections.
+const fromStrava = () => new URLSearchParams(window.location.search).has("strava");
 
 export default function App() {
-  const [tab, setTab] = useState(() =>
-    new URLSearchParams(window.location.search).has("strava") ? "paces" : "dashboard"
-  );
+  const [page, setPage] = useState(() => (fromStrava() ? "connections" : "home"));
+  const [runId, setRunId] = useState(null);
   const [effort, setEffort] = useLocalStorage("orca.effort", null);
   const [sound, setSound] = useLocalStorage("orca.sound", false);
-  const [storedMode, setMode] = useLocalStorage("orca.mode", "day");
-  // Saves from before the desert theme hold "blue" / "red".
-  const choice = MODES.some((m) => m.id === storedMode) ? storedMode : "day";
-  // Auto: how far the real sun has set where you are, re-checked every minute.
-  const [place, setPlace] = useLocalStorage("orca.place", null);
-  const [minute, setMinute] = useState(0);
-  useEffect(() => {
-    if (choice !== "auto") return;
-    const id = setInterval(() => setMinute((n) => n + 1), 60 * 1000);
-    return () => clearInterval(id);
-  }, [choice]);
-  const sceneMix = useMemo(
-    () => (choice === "auto" ? nightness(sunElevation(new Date(), place || DEFAULT_PLACE)) : choice === "night" ? 1 : 0),
-    [choice, place, minute]
-  );
-  // The UI and the soundtrack flip at the middle of dusk.
-  const mode = sceneMix > 0.5 ? "night" : "day";
-  // Opening shot: once per visit, and never for reduced motion.
-  const [intro, setIntro] = useState(() => {
-    try {
-      return !sessionStorage.getItem("orca.introSeen") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    if (!intro) return;
-    try { sessionStorage.setItem("orca.introSeen", "1"); } catch { /* private mode */ }
-    const done = setTimeout(() => setIntro(false), 5600);
-    const skip = () => setIntro(false);
-    window.addEventListener("pointerdown", skip, { once: true });
-    window.addEventListener("keydown", skip, { once: true });
-    return () => {
-      clearTimeout(done);
-      window.removeEventListener("pointerdown", skip);
-      window.removeEventListener("keydown", skip);
-    };
-  }, [intro]);
-  const [danceSignal, setDanceSignal] = useState(0); // secret: tap the player name
+  const { choice, mix, mode, choose } = useTimeOfDay();
+  const now = useToday();
   useStravaAutoSync();
-  const [activities] = useLocalStorage("orca.activities", null);
-  // Re-check every 10 min so the body map rolls over at midnight even if the app stays open.
-  const [clockTick, setClockTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setClockTick((n) => n + 1), 10 * 60 * 1000);
-    return () => clearInterval(id);
-  }, []);
-  const body = useMemo(() => bodyStatus(activities), [activities, clockTick]);
-  const stageRef = useRef(null);
-  const panelRef = useRef(null);
-  const navRef = useRef(null);
-  const menuRefs = useRef([]);
+  const strava = useStrava();
+  const { activities, isDemo } = strava;
 
-  const zones = computeZones(effort);
-  const days = daysUntilRace();
-  const raceRun = raceIsRun();
-  const pos = currentPosition();
-  const level = pos.state === "before" ? 0 : pos.week.week;
-  const active = TABS.find((t) => t.id === tab);
-  const activeIndex = TABS.indexOf(active);
+  const zones = useMemo(() => computeZones(effort), [effort]);
+  // Training load needs a threshold pace: from the saved paces, or the best synced run.
+  const thresholdSec = useMemo(() => {
+    const z = (zones || computeZones(bestEffort(everyRun(activities).filter((r) => r.miles >= 3))))?.zones.tempo;
+    return z ? (z.lo + z.hi) / 2 : null;
+  }, [zones, activities]);
+  const body = useMemo(() => bodyStatus(activities, now), [activities, now]);
 
   // Track first, so turning sound on (possibly in the same render) starts the right song.
   useEffect(() => {
@@ -167,184 +63,83 @@ export default function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "night" ? "#0e0f1b" : "#24160e");
     setTrack(mode);
   }, [mode]);
+  useEffect(() => { setSoundEnabled(sound); }, [sound]);
 
   useEffect(() => {
-    setSoundEnabled(sound);
-  }, [sound]);
-
-  // Picking a mode is also "play that mode's song", so it turns the music on.
-  function selectMode(id) {
-    unlockAudio(); // inside the tap itself — iOS won't start audio from the effect that follows
-    playSelect();
-    setMode(id);
-    if (!sound) setSound(true);
-    // Auto asks where you are (once); without an answer it uses Orem.
-    if (id === "auto" && !place && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (p) => setPlace({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }),
-        () => {},
-        { maximumAge: 24 * 3600 * 1000, timeout: 15000 }
-      );
-    }
-  }
-
-  useEffect(() => {
-    // Land on Paces & Strava after the /api/strava/callback redirect, and clean the URL.
-    if (new URLSearchParams(window.location.search).has("strava")) {
-      window.history.replaceState({}, "", window.location.pathname);
-    }
+    if (fromStrava()) window.history.replaceState({}, "", window.location.pathname);
   }, []);
 
-  // Open each tab at its top. On desktop the panel scrolls itself; on phones the page scrolls,
-  // so if we're already past the panel's top, jump back to just under the sticky header + menu.
   useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    panel.scrollTo({ top: 0 });
-    if (getComputedStyle(panel).overflowY === "visible") {
-      const sticky = (document.querySelector(".hud-top")?.offsetHeight || 0) + (document.querySelector(".game-menu")?.offsetHeight || 0);
-      const top = panel.getBoundingClientRect().top + window.scrollY - sticky;
-      if (window.scrollY > top) window.scrollTo({ top });
-    }
-    // Keep the active item visible in the phone's swipeable menu strip. For the first tab,
-    // force scrollLeft to 0 rather than scrollIntoView — "nearest" can leave a few stray
-    // pixels of scroll on an already-visible item, which then reads as an offset Dashboard.
-    if (tab === TABS[0].id && navRef.current) {
-      navRef.current.scrollLeft = 0;
-    } else {
-      menuRefs.current[TABS.findIndex((t) => t.id === tab)]?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-  }, [tab]);
+    window.scrollTo(0, 0);
+    document.title = page === "home" ? "El Coyote" : `${PAGES.find((p) => p.id === page).label} · El Coyote`;
+  }, [page]);
 
-  function select(id) {
-    if (id === tab) return;
+  function goTo(id, run) {
+    if (run !== undefined) setRunId(run);
+    if (id === page) return;
     playSelect();
-    setTab(id);
+    setPage(id);
   }
 
-  function onMenuKey(e) {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const n = (activeIndex + (e.key === "ArrowDown" ? 1 : -1) + TABS.length) % TABS.length;
-    select(TABS[n].id);
-    menuRefs.current[n]?.focus();
+  // Picking a time of day is also "play that song", so it turns the music on.
+  function pickMode(id) {
+    unlockAudio(); // inside the tap itself — iOS won't start audio from the effect that follows
+    playSelect();
+    choose(id);
+    if (!sound) setSound(true);
   }
 
+  const shared = { now, zones, activities, isDemo, goTo };
   return (
-    <div className={`game ${intro ? "intro" : ""}`}>
-      {tab === "dashboard" && (
-        <Suspense fallback={null}>
-          <Arena stageRef={stageRef} mix={sceneMix} intro={intro} danceSignal={danceSignal} bodyMap={body.levels} />
-        </Suspense>
-      )}
-      <div className="fx-vignette" aria-hidden="true" />
-      <div className="fx-grain" aria-hidden="true" />
-      {intro && (
-        <div className="intro-title" aria-hidden="true">
-          <span>El Coyote</span>
-          <small>Marathon Provisions Co.</small>
-        </div>
-      )}
-
-      <header className="hud-top">
-        <div className="brand">
-          <CoyoteLogo size={44} />
-          <div>
-            <h1>El Coyote</h1>
-            <div className="tagline">Marathon Provisions Co.</div>
-          </div>
-        </div>
-        <div className="hud-race">
-          <span className="hud-label">{raceRun ? RACE_RESULT?.race : "Race day"}</span>
-          <span className="hud-value">Sat · Oct 10 2026</span>
-        </div>
-        {raceRun ? (
-          <div className="hud-countdown hud-result" title={`${RACE_RESULT?.race} — ${RACE_RESULT?.place === 1 ? "winner" : "finished"}`}>
-            <b>{RACE_RESULT?.place === 1 ? "1st" : "Done"}</b>
-            <span className="hud-label">{RACE_RESULT?.place === 1 ? "place" : ""}</span>
-          </div>
-        ) : (
-          <div className="hud-countdown">
-            <span className="hud-label">T-minus</span>
-            <b>{String(days).padStart(2, "0")}</b>
-            <span className="hud-label">days</span>
-          </div>
-        )}
-        <div className="hud-right">
-          <span className={`chip ${zones ? "ok" : ""}`}>{zones ? "Paces calibrated" : "Paces not set"}</span>
-          <ModeToggle mode={choice} onSelect={selectMode} />
-          <SoundToggle
-            on={sound}
-            onToggle={() => {
-              if (!sound) unlockAudio(); // inside the tap itself, for iOS
-              setSound(!sound);
-            }}
-          />
-        </div>
-      </header>
-
-      <div className={`game-body ${tab === "dashboard" ? "" : "no-stage"}`}>
-        <nav className="game-menu" ref={navRef} onKeyDown={onMenuKey} aria-label="Sections">
-          <div className="menu-heading">Pick your trail</div>
-          {TABS.map((t, i) => (
-            <button
-              key={t.id}
-              ref={(el) => (menuRefs.current[i] = el)}
-              className={`menu-item ${tab === t.id ? "active" : ""}`}
-              onClick={() => select(t.id)}
-              onMouseEnter={() => tab !== t.id && playHover()}
-              aria-current={tab === t.id ? "page" : undefined}
-            >
-              <t.Icon size={17} />
-              <span className="menu-label">{t.label}</span>
-            </button>
-          ))}
-          <div className="menu-hint">↑ ↓ to navigate</div>
-        </nav>
-
-        {tab === "dashboard" && (
-          <div className="stage" ref={stageRef}>
-            <div className="player-plate">
-              {/* Secret: tapping the name toggles the cat's dance. */}
-              <div className="player-name" onClick={() => setDanceSignal((n) => n + 1)}>Drury</div>
-              <div className="player-tag">Coyote of Orem</div>
-              <div className="player-level">
-                WEEK {level} <span>· {pos.week.phase}</span>
-              </div>
-              {body.notes.length > 0 && (
-                <div className="body-notes">
-                  {body.notes.map((n) => <span key={n.text} className={`body-note ${n.tone}`}>{n.text}</span>)}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <main className="panel" ref={panelRef}>
-          <div className="panel-head">
-            <span className="panel-num"><active.Icon size={22} /></span>
-            <div>
-              <h2 className="panel-title">{active.label}</h2>
-            </div>
-          </div>
-          <div className="panel-content" key={tab}>
-            {tab === "dashboard" && <DashboardTab zones={zones} goToTab={select} />}
-            {tab === "schedule" && <ScheduleTab zones={zones} />}
-            {tab === "log" && <LogTab />}
-            {tab === "strength" && <StrengthTab />}
-            {tab === "eating" && <EatingTab />}
-            {tab === "fuel" && <FuelCalcTab zones={zones} />}
-            {tab === "grocery" && <GroceryTab />}
-            {tab === "raceday" && <RaceDayTab />}
-            {tab === "gear" && <GearTab />}
-            {tab === "paces" && <SettingsTab effort={effort} onSetEffort={setEffort} />}
-          </div>
-          <div className="footer">
-            El Coyote · run the sendero · your data stays in this browser
-            <div className="credits">Cat model by J-Toastie (CC-BY 3.0, via Poly Pizza)</div>
-          </div>
-        </main>
+    <>
+      <Backdrop mix={mix} />
+      <IntroTitle />
+      <Sidebar pages={PAGES} page={page} onSelect={goTo} onHover={playHover} connected={strava.connected} />
+      <div className="top-controls">
+        <ModeToggle mode={choice} onSelect={pickMode} />
+        <SoundToggle on={sound} onToggle={() => { if (!sound) unlockAudio(); setSound(!sound); }} />
       </div>
-    </div>
+      <main className="page" key={page}>
+        {page === "home" && <HomePage {...shared} thresholdSec={thresholdSec} body={body} mix={mix} pages={PAGES} />}
+        {page === "calendar" && <CalendarPage {...shared} />}
+        {page === "analyzer" && <AnalyzerPage {...shared} runId={runId} onPick={setRunId} />}
+        {page === "year" && <YearPage {...shared} />}
+        {page === "strength" && <StrengthPage />}
+        {page === "fuel" && <FuelPage zones={zones} />}
+        {page === "race" && <RacePage now={now} />}
+        {page === "paces" && <PacesPage {...shared} effort={effort} onSetEffort={setEffort} />}
+        {page === "connections" && <ConnectionsPage now={now} strava={strava} />}
+        <footer className="footer">
+          El Coyote · your data stays in this browser
+          <div>Photos: Romain Guy (CC0), NPS / Emily Ogden. Cat model: J-Toastie (CC-BY 3.0, via Poly Pizza).</div>
+        </footer>
+      </main>
+    </>
   );
+}
+
+// The name over the desert for a moment on the first visit of a session.
+function IntroTitle() {
+  const [show, setShow] = useState(() => {
+    try {
+      return !sessionStorage.getItem("orca.introSeen") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!show) return;
+    try { sessionStorage.setItem("orca.introSeen", "1"); } catch { /* private mode */ }
+    const done = () => setShow(false);
+    const t = setTimeout(done, 2400);
+    window.addEventListener("pointerdown", done);
+    window.addEventListener("keydown", done);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pointerdown", done);
+      window.removeEventListener("keydown", done);
+    };
+  }, [show]);
+  if (!show) return null;
+  return <div className="intro-title" aria-hidden="true"><span>El Coyote</span><small>Marathon Provisions Co.</small></div>;
 }

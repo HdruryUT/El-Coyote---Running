@@ -27,15 +27,3 @@ export const BODY_WATCH = [];
 export function weeklyMiles(week) {
   return Object.values(week.days).reduce((s, d) => s + (d.miles || 0), 0);
 }
-
-// Phase → accent color (saddle leather, ochre and chili — the El Coyote palette).
-export const PHASE_COLOR = {
-  Base: "#8a5a2e",
-  Build: "#8a5a2e",
-  Cutback: "#8f6a1c",
-  Recovery: "#8f6a1c",
-  Checkpoint: "#2b6b66",
-  Peak: "#b03f26",
-  Taper: "#8f6a1c",
-  "Race week": "#b03f26",
-};

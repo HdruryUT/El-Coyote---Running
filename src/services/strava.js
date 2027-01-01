@@ -1,12 +1,8 @@
-// Strava integration.
+// Strava: fetching activities, and turning them into runs and a current-fitness effort.
 //
-// For a personal, local app the simplest path is a short-lived **access token** that you
-// generate from your own Strava API application page. Paste it into the Paces tab.
-// (Full OAuth needs a client secret + redirect server — see README for how to add that later.)
-//
-// This module fetches recent running activities, picks the run that best represents your
-// CURRENT fitness (the one predicting the fastest marathon via Riegel), and returns it as
-// an `effort` the pace engine can use.
+// Normally this goes through the /api/strava/* functions, which hold the client secret and the
+// refresh token. A short-lived access token pasted on the Connections page works too, for
+// running the app locally.
 
 import { riegelPredict } from "../utils/paces.js";
 import { PLAN_START } from "../data/plan.js";
@@ -116,10 +112,6 @@ export function effortFromActivities(activities) {
   return { effort: bestEffort(runs), runs };
 }
 
-export async function effortFromStrava(token) {
-  return effortFromActivities(await fetchActivities(token));
-}
-
 // ---- Connect-once mode (via the /api/strava/* serverless functions) -------
 // No token handling in the browser at all — the backend holds the refresh token
 // and re-authenticates with Strava on every call. Requires this app to be
@@ -166,24 +158,6 @@ export async function activityDetail(id) {
   return data;
 }
 
-export async function effortFromStravaBackend() {
-  return effortFromActivities(await fetchActivitiesFromBackend());
-}
-
 export async function disconnectStrava() {
   await fetch("/api/strava/disconnect", { method: "POST" });
-}
-
-// ---- Demo mode -------------------------------------------------------------
-// Sample effort for trying out the paces; the demo activity history is in utils/demo.js.
-export const DEMO_RUNS = [
-  { id: 1, name: "Easy morning loop", date: "2026-07-28", miles: 5.2, seconds: 5.2 * 555 },
-  { id: 2, name: "Tempo Tuesday", date: "2026-07-24", miles: 6.0, seconds: 6.0 * 505 },
-  { id: 3, name: "Long run", date: "2026-07-21", miles: 12.0, seconds: 12.0 * 560 },
-  { id: 4, name: "10-miler (strong)", date: "2026-07-14", miles: 10.0, seconds: 10.0 * 512 },
-  { id: 5, name: "Recovery jog", date: "2026-07-30", miles: 3.5, seconds: 3.5 * 600 },
-];
-
-export function demoEffort() {
-  return { effort: bestEffort(DEMO_RUNS), runs: DEMO_RUNS };
 }
