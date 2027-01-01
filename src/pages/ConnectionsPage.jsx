@@ -3,6 +3,7 @@ import { HISTORY_START } from "../services/strava.js";
 import { dateKey } from "../utils/log.js";
 import { byDay } from "../utils/stats.js";
 import PageHeader from "../components/ui/PageHeader.jsx";
+import HealthConnect from "../components/HealthConnect.jsx";
 import GlassCard, { Meters } from "../components/ui/GlassCard.jsx";
 
 const LOOK = 90;
@@ -22,7 +23,7 @@ function coverage(activities, now) {
   ].map(([label, test]) => ({ label, share: count(test) / LOOK, value: `${count(test)}d` }));
 }
 
-export default function ConnectionsPage({ now, strava, denied }) {
+export default function ConnectionsPage({ now, strava, health, denied }) {
   const { activities, syncedAt, connected, busy, status, isDemo } = strava;
   const [token, setToken] = useState("");
   const live = connected && !isDemo;
@@ -31,13 +32,13 @@ export default function ConnectionsPage({ now, strava, denied }) {
     <>
       <PageHeader
         context="Connections"
-        lead={connected ? "Strava is connected." : isDemo ? "Showing demo data." : activities ? "Runs saved here." : "Nothing connected."}
-        rest={connected ? "All set." : isDemo ? "Connect for the real thing." : "Connect once to keep them fresh."}
+        lead={connected ? "Strava is connected." : isDemo ? "Showing demo data." : activities ? "Runs saved here." : "Strava isn't connected."}
+        rest={connected ? "All set." : isDemo ? "Connect for the real thing." : "Connect it once."}
         facts={[activities && `${activities.length} activities`, syncedAt && `Last ${isDemo ? "loaded" : "synced"} ${new Date(syncedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`]}
       />
       {denied && !status && !connected && <div className="banner warn" role="status">Strava wasn't connected because access was declined. You can try again any time.</div>}
       {status && <div className={`banner ${status.type}`} role="status">{status.msg}</div>}
-      <div className="grid two">
+      <div className="grid two loose">
         <GlassCard title="Strava" pill={connected == null ? "Checking…" : connected ? "Active" : "Not connected"}>
           <p>Provides your runs, rides and gym sessions: distance, time, pace, elevation and routes, plus heart rate if your watch records it. Everything since {new Date(HISTORY_START + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })} syncs on its own when you open the app.</p>
           <div className="btn-row">
@@ -47,6 +48,8 @@ export default function ConnectionsPage({ now, strava, denied }) {
           </div>
           {!connected && <p className="hint">Connecting needs the live site (or <code>vercel dev</code>). It won't work under plain <code>npm run dev</code>.</p>}
         </GlassCard>
+
+        <HealthConnect health={health} />
 
         <GlassCard title="Coverage, last 90 days" pill={isDemo ? "Demo data" : "Days with data"}>
           {activities ? <Meters rows={coverage(activities, now)} /> : <p className="muted">Nothing synced yet.</p>}
@@ -73,7 +76,7 @@ export default function ConnectionsPage({ now, strava, denied }) {
         </GlassCard>
 
         <GlassCard title="Your data">
-          <p>Activities, paces and checklists are stored in this browser only. Your Strava secret stays on the server. Sleep, HRV and resting heart rate aren't shown because Strava doesn't provide them.</p>
+          <p>Activities, paces and checklists are stored in this browser only. Your Strava secret stays on the server. Apple Health data, if you connect it, is kept in your own storage behind your Health key.</p>
         </GlassCard>
       </div>
     </>
