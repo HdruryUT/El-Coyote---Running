@@ -22,7 +22,7 @@ function coverage(activities, now) {
   ].map(([label, test]) => ({ label, share: count(test) / LOOK, value: `${count(test)}d` }));
 }
 
-export default function ConnectionsPage({ now, strava }) {
+export default function ConnectionsPage({ now, strava, denied }) {
   const { activities, syncedAt, connected, busy, status, isDemo } = strava;
   const [token, setToken] = useState("");
   const live = connected && !isDemo;
@@ -35,6 +35,7 @@ export default function ConnectionsPage({ now, strava }) {
         rest={connected ? "All set." : isDemo ? "Connect for the real thing." : "Connect once to keep them fresh."}
         facts={[activities && `${activities.length} activities`, syncedAt && `Last ${isDemo ? "loaded" : "synced"} ${new Date(syncedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`]}
       />
+      {denied && !status && !connected && <div className="banner warn" role="status">Strava wasn't connected because access was declined. You can try again any time.</div>}
       {status && <div className={`banner ${status.type}`} role="status">{status.msg}</div>}
       <div className="grid two">
         <GlassCard title="Strava" pill={connected == null ? "Checking…" : connected ? "Active" : "Not connected"}>

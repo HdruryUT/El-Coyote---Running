@@ -38,7 +38,7 @@ function range(lo, hi) {
 
 // Given a representative effort {miles, seconds}, compute all zones + predicted marathon.
 export function computeZones(effort) {
-  if (!effort || !effort.miles || !effort.seconds) return null;
+  if (!(effort?.miles > 0) || !(effort.seconds > 0)) return null;
   const { miles, seconds } = effort;
 
   const maraTime = riegelPredict(miles, seconds, MARATHON_MI);
@@ -97,12 +97,13 @@ export function zoneForWorkout(type) {
 
 export function effortFromManual(miles, timeStr, source = "manual") {
   const parts = String(timeStr).split(":").map(Number);
-  if (parts.some(isNaN) || !miles) return null;
+  if (parts.length > 3 || parts.some((p) => !(p >= 0)) || !(miles > 0)) return null;
   let sec = 0;
   if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
   else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
   else sec = parts[0];
-  if (sec <= 0) return null;
+  const pace = sec / miles;
+  if (pace < 180 || pace > 1800) return null; // outside 3:00–30:00 a mile is a typo
   return { miles: Number(miles), seconds: sec, source };
 }
 

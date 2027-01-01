@@ -7,6 +7,7 @@ import { everyRun } from "../services/strava.js";
 import { dateKey } from "../utils/log.js";
 import { paceFor, shortLabel, tagFor, round1 } from "../utils/workout.js";
 import { useGoal } from "../hooks/useGoal.js";
+import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import GlassCard, { Figure } from "../components/ui/GlassCard.jsx";
 import { Ring, Bars, Lines, Route } from "../components/ui/charts.jsx";
@@ -197,7 +198,7 @@ function Stage({ mix, body, pos, before, after }) {
   return (
     <div className="stage">
       <div className="stage-canvas">
-        <Suspense fallback={null}><Arena mix={mix} danceSignal={dance} bodyMap={body.levels} /></Suspense>
+        <ErrorBoundary fallback={null}><Suspense fallback={null}><Arena mix={mix} danceSignal={dance} bodyMap={body.levels} /></Suspense></ErrorBoundary>
       </div>
       <div className="player-plate">
         {/* Secret: tapping the name toggles the cat's dance. */}

@@ -84,7 +84,7 @@ export function createCat(scene, { reduceMotion = false } = {}) {
   shadow.position.y = 0.003;
   root.add(shadow);
 
-  let bones = null, rest = null, legLen = 0.15, sitDrop = 0, danceDrop = 0, disposed = false, model = null;
+  let bones = null, rest = null, legLen = 0.15, sitDrop = 0, danceDrop = 0, model = null;
   let hat = null, hatAt = null, hatAhead = null;
   const hatP = new THREE.Vector3(), hatF = new THREE.Vector3();
   // Put the hat on the head: at the head's hat spot, facing where the head faces (with half its
@@ -101,7 +101,6 @@ export function createCat(scene, { reduceMotion = false } = {}) {
   const q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 
   new GLTFLoader().load(URL, (gltf) => {
-    if (disposed) return;
     model = gltf.scene;
     const box = new THREE.Box3().setFromObject(model);
     model.scale.setScalar(HEIGHT / box.getSize(new THREE.Vector3()).y);
@@ -518,14 +517,5 @@ export function createCat(scene, { reduceMotion = false } = {}) {
   return {
     update,
     toggleDance,
-    dispose() {
-      disposed = true;
-      scene.remove(root);
-      root.traverse((o) => {
-        o.geometry?.dispose();
-        const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-        for (const m of mats) { m.map?.dispose(); m.dispose(); }
-      });
-    },
   };
 }

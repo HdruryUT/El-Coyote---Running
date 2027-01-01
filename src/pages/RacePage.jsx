@@ -18,7 +18,7 @@ export default function RacePage({ now }) {
   const date = new Date(BLOCK.raceDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const head = tab === "past"
     ? { context: `${past.race} · October 10, 2026`, lead: past.result.time, rest: "the hard way.", facts: [`${past.climbFt.toLocaleString()} ft of climbing`, `${past.weeks.length}-week block`] }
-    : { context: `${RACE_NAME} · ${date}`, lead: `${fmtDuration(goal)} at`, rest: "Utah Valley.", facts: [`${daysUntilRace(now)} days out`, `${BLOCK.startTime} start`, `${BLOCK.dropFt.toLocaleString()} ft net drop`] };
+    : { context: `${RACE_NAME} · ${date}`, lead: `${fmtDuration(goal)} at`, rest: "Utah Valley.", facts: [daysUntilRace(now) > 0 && `${daysUntilRace(now)} ${daysUntilRace(now) === 1 ? "day" : "days"} out`, `${BLOCK.startTime} start`, `${BLOCK.dropFt.toLocaleString()} ft net drop`] };
   return (
     <>
       <PageHeader {...head}>

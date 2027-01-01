@@ -41,7 +41,7 @@ export default function PacesPage({ now, zones, effort, onSetEffort, activities,
     ev.preventDefault();
     const preset = DISTANCE_PRESETS[presetIdx];
     const e = effortFromManual(preset.miles ?? Number(customMiles), timeStr, "manual");
-    if (!e) return setStatus({ type: "warn", msg: "Enter a distance and a time like 1:45:00." });
+    if (!e) return setStatus({ type: "warn", msg: "That doesn't look right. Enter a distance and a time like 1:45:00." });
     onSetEffort(e);
     setStatus({ type: "info", msg: `Paces set from ${preset.miles ? preset.label.toLowerCase() : `${e.miles} miles`} in ${timeStr}.` });
   }

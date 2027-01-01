@@ -16,7 +16,7 @@ export function byDay(activities) {
     const key = dateKey(new Date(localStart(a)));
     const d = days.get(key) || { minutes: 0, runMiles: 0, activities: [] };
     d.minutes += (a.moving_time || 0) / 60;
-    if (isRun(a)) d.runMiles += a.distance / METERS_PER_MILE;
+    if (isRun(a)) d.runMiles += (a.distance || 0) / METERS_PER_MILE;
     d.activities.push(a);
     days.set(key, d);
   }
@@ -87,7 +87,7 @@ export function yearStats(activities, year, now = new Date()) {
     climbFt += (a.total_elevation_gain || 0) * FT;
     sports.set(sportName(a), (sports.get(sportName(a)) || 0) + (a.moving_time || 0) / 3600);
     if (isRun(a)) {
-      const mi = a.distance / METERS_PER_MILE;
+      const mi = (a.distance || 0) / METERS_PER_MILE;
       miles += mi;
       m.miles += mi;
       if (!longest || mi > longest.miles) longest = { miles: mi, name: a.name, date: localStart(a), id: a.id };
@@ -112,7 +112,7 @@ export function yearStats(activities, year, now = new Date()) {
 // Strava's stream set → an array of points, or null when there's nothing to draw.
 export function streamPoints(streams) {
   const dist = streams?.distance?.data, time = streams?.time?.data;
-  if (!dist?.length || !time?.length) return null;
+  if (!time?.length || !(dist?.length > 1) || !(dist[dist.length - 1] > 0)) return null; // treadmill runs can have no distance
   const hr = streams.heartrate?.data, v = streams.velocity_smooth?.data, alt = streams.altitude?.data;
   return dist.map((d, i) => ({
     mi: d / METERS_PER_MILE,

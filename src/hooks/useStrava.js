@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLocalStorage } from "./useLocalStorage.js";
-import { stravaStatus, fetchActivities, fetchActivitiesFromBackend, disconnectStrava } from "../services/strava.js";
+import { stravaStatus, usable, fetchActivities, fetchActivitiesFromBackend, disconnectStrava } from "../services/strava.js";
 import { demoActivities } from "../utils/demo.js";
 
 // The synced activities, and everything that can change them.
 export function useStrava() {
-  const [activities, setActivities] = useLocalStorage("orca.activities", null);
+  const [saved, setActivities] = useLocalStorage("orca.activities", null);
+  const activities = useMemo(() => usable(saved), [saved]);
   const [syncedAt, setSyncedAt] = useLocalStorage("orca.activities.syncedAt", null);
   const [connected, setConnected] = useState(null); // null = still checking
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,7 @@ export function useStrava() {
 
   const synced = (d) => `Synced ${d.length} activities.`;
   return {
-    activities, syncedAt, connected, busy, status,
+    activities, syncedAt: isNaN(new Date(syncedAt)) ? null : syncedAt, connected, busy, status,
     isDemo: !!activities?.[0]?.demo,
     sync: () => run(fetchActivitiesFromBackend, synced),
     syncWithToken: (token) => run(() => fetchActivities(token), synced),

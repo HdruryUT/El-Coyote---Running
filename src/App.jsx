@@ -8,6 +8,7 @@ import { useStrava } from "./hooks/useStrava.js";
 import { useToday } from "./hooks/useToday.js";
 import { useTimeOfDay } from "./hooks/useTimeOfDay.js";
 import { setSoundEnabled, setTrack, unlockAudio, playHover, playSelect } from "./game/audio.js";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import Backdrop from "./components/Backdrop.jsx";
 import Sidebar from "./components/ui/Sidebar.jsx";
 import { ModeToggle, SoundToggle } from "./components/Toggles.jsx";
@@ -36,10 +37,11 @@ const PAGES = [
 ];
 
 // Coming back from Strava's sign-in, land on Connections.
-const fromStrava = () => new URLSearchParams(window.location.search).has("strava");
+const stravaResult = () => new URLSearchParams(window.location.search).get("strava");
 
 export default function App() {
-  const [page, setPage] = useState(() => (fromStrava() ? "connections" : "home"));
+  const [page, setPage] = useState(() => (stravaResult() ? "connections" : "home"));
+  const [denied] = useState(() => stravaResult() === "denied");
   const [runId, setRunId] = useState(null);
   const [effort, setEffort] = useLocalStorage("orca.effort", null);
   const [sound, setSound] = useLocalStorage("orca.sound", false);
@@ -66,7 +68,7 @@ export default function App() {
   useEffect(() => { setSoundEnabled(sound); }, [sound]);
 
   useEffect(() => {
-    if (fromStrava()) window.history.replaceState({}, "", window.location.pathname);
+    if (stravaResult()) window.history.replaceState({}, "", window.location.pathname);
   }, []);
 
   useEffect(() => {
@@ -100,6 +102,7 @@ export default function App() {
         <SoundToggle on={sound} onToggle={() => { if (!sound) unlockAudio(); setSound(!sound); }} />
       </div>
       <main className="page" key={page}>
+        <ErrorBoundary>
         {page === "home" && <HomePage {...shared} thresholdSec={thresholdSec} body={body} mix={mix} pages={PAGES} />}
         {page === "calendar" && <CalendarPage {...shared} />}
         {page === "analyzer" && <AnalyzerPage {...shared} runId={runId} onPick={setRunId} />}
@@ -108,7 +111,8 @@ export default function App() {
         {page === "fuel" && <FuelPage zones={zones} />}
         {page === "race" && <RacePage now={now} />}
         {page === "paces" && <PacesPage {...shared} effort={effort} onSetEffort={setEffort} />}
-        {page === "connections" && <ConnectionsPage now={now} strava={strava} />}
+        {page === "connections" && <ConnectionsPage now={now} strava={strava} denied={denied} />}
+        </ErrorBoundary>
         <footer className="footer">
           El Coyote · your data stays in this browser
           <div>Photos: Romain Guy (CC0), NPS / Emily Ogden. Cat model: J-Toastie (CC-BY 3.0, via Poly Pizza).</div>

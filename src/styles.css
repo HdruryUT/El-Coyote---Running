@@ -173,7 +173,8 @@ h1, .page-facts, .page-context { text-shadow: 0 1px 14px rgba(var(--scrim), 0.6)
 .stage { position: relative; min-height: 540px; display: flex; align-items: flex-end; justify-content: center; }
 /* Wider than its column, so the cat can wander off behind the glass; soft edges hide the seam. */
 .stage-canvas { position: absolute; inset: -16px -32% 34px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
-.arena-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.arena-host { width: 100%; height: 100%; }
+.arena-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
 .arena-canvas.grabbing { cursor: grabbing; }
 .player-plate { position: relative; text-align: center; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 24px rgba(0, 0, 0, 0.6); pointer-events: none; }
 .player-name { pointer-events: auto; user-select: none; -webkit-tap-highlight-color: transparent; font-family: var(--western); font-size: 32px; line-height: 1.1; letter-spacing: 1px; color: #ffab57; }

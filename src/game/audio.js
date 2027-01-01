@@ -34,6 +34,19 @@ export function softCeiling(ctx) {
   return shaper;
 }
 
+// Sound is an extra: where the browser can't make it, the app carries on silently.
+let broken = false;
+function attempt(fn) {
+  if (broken) return;
+  try {
+    fn();
+  } catch (err) {
+    broken = true;
+    enabled = false;
+    console.warn("Sound unavailable:", err);
+  }
+}
+
 function init() {
   if (ctx) return;
   setPlaybackSession();
@@ -66,8 +79,11 @@ function player(name) {
 }
 
 function tick(p) {
-  while (p.nextTime < ctx.currentTime + LOOKAHEAD) {
-    p.track.play(p.step, p.nextTime);
+  // Browsers slow timers right down in background tabs, so schedule further ahead there; and skip
+  // notes whose moment has passed instead of playing them in a burst.
+  const until = ctx.currentTime + (document.hidden ? 1.5 : LOOKAHEAD);
+  while (p.nextTime < until) {
+    if (p.nextTime > ctx.currentTime - 0.05) p.track.play(p.step, Math.max(p.nextTime, ctx.currentTime));
     p.step = (p.step + 1) % p.track.loopSteps;
     p.nextTime += p.track.stepDur;
   }
@@ -92,7 +108,7 @@ function start(name) {
       p.step = 0;
       p.nextTime = ctx.currentTime + 0.08;
       p.t0 = p.nextTime; // when beat 0 sounds, for musicClock()
-      p.timer = setInterval(() => tick(p), 25);
+      p.timer = setInterval(() => attempt(() => tick(p)), 25);
       tick(p);
     },
     (err) => console.warn(`Couldn't load the ${name} soundtrack:`, err)
@@ -113,7 +129,8 @@ function stop(name) {
 
 // Unlock audio output. Must run synchronously inside a tap/click handler: iOS only lets audio
 // start from code running directly in the gesture — not from a React effect afterwards.
-export function unlockAudio() {
+export const unlockAudio = () => attempt(unlock);
+function unlock() {
   init();
   setPlaybackSession();
   if (ctx.state !== "running") ctx.resume().catch(() => {});
@@ -142,7 +159,8 @@ function resumeOnGesture() {
   GESTURES.forEach((g) => window.addEventListener(g, go, true));
 }
 
-export function setSoundEnabled(on) {
+export const setSoundEnabled = (on) => attempt(() => soundEnabled(on));
+function soundEnabled(on) {
   enabled = on;
   if (!on) {
     Object.keys(players).forEach(stop);
@@ -167,7 +185,8 @@ export function musicClock() {
 }
 
 // Switch soundtrack ("day" | "night"), crossfading if music is playing.
-export function setTrack(name) {
+export const setTrack = (name) => attempt(() => switchTrack(name));
+function switchTrack(name) {
   current = name;
   ambience?.setMode(name);
   if (!enabled || !ctx) return;
@@ -206,3 +225,8 @@ export function playSelect() {
     for (const [f, p, d] of [[2730, 0.05, 0.35], [4150, 0.035, 0.25], [5610, 0.025, 0.18], [7020, 0.015, 0.12]]) tone(f * (1 + dt), t + dt, p * k, d);
   }
 }
+
+// Going into the background: queue up the next stretch before the timers slow down.
+document.addEventListener("visibilitychange", () => {
+  if (enabled && ctx && document.hidden) for (const p of Object.values(players)) if (p.timer) attempt(() => tick(p));
+});

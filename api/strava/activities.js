@@ -1,8 +1,8 @@
 // Proxies the Strava "list athlete activities" call, refreshing the access token
 // server-side first. The frontend never sees or handles a Strava token at all.
-import { accessTokenFor } from "../_lib/strava.js";
+import { accessTokenFor, reachingStrava } from "../_lib/strava.js";
 
-export default async function handler(req, res) {
+export default reachingStrava(async (req, res) => {
   const token = await accessTokenFor(req, res);
   if (!token) return;
 
@@ -23,4 +23,4 @@ export default async function handler(req, res) {
   }
 
   res.status(200).json(await actRes.json());
-}
+});

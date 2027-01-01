@@ -316,7 +316,12 @@ function buildHologram(material) {
 
 // ---- Public API -----------------------------------------------------------
 
-export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
+// Made once and kept: the canvas moves in and out of the page as Home opens and closes (attach /
+// detach), because browsers allow only a few live WebGL canvases and are slow to free old ones.
+export function createArena({ mix: startMix = 0 } = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "arena-canvas";
+  canvas.setAttribute("aria-hidden", "true");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -419,8 +424,9 @@ export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
   const maxPixelRatio = window.matchMedia("(pointer: coarse)").matches ? 1.5 : 1.75;
   let sizeKey = "";
   function resize() {
+    if (!canvas.parentElement) return;
     const pr = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
-    const w = canvas.parentElement?.clientWidth || 1, h = canvas.parentElement?.clientHeight || 1;
+    const w = canvas.parentElement.clientWidth || 1, h = canvas.parentElement.clientHeight || 1;
     const key = `${w}x${h}@${pr}`;
     if (key === sizeKey) return; // mobile browsers fire resize for no-op changes while scrolling
     sizeKey = key;
@@ -435,9 +441,7 @@ export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
     // Resizing wipes the canvas; repaint now rather than leaving it blank until the next frame.
     renderer.render(scene, camera);
   }
-  resize();
   const sizer = new ResizeObserver(resize);
-  sizer.observe(canvas.parentElement);
 
   // ---- interaction: drag to spin, gentle mouse parallax
   let dragging = false, lastX = 0, spinVel = 0;
@@ -465,9 +469,9 @@ export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
   canvas.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp); // a swipe that turned into scrolling the page
 
   // ---- swap in the real scan if one has been dropped into public/models/
-  let disposed = false;
   (async () => {
     try {
       const res = await fetch(MODEL_URL, { method: "HEAD" });
@@ -479,7 +483,6 @@ export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
     new GLTFLoader().load(
       MODEL_URL,
       (gltf) => {
-        if (disposed) return disposeObject(gltf.scene);
         const model = gltf.scene;
         const box = new THREE.Box3().setFromObject(model);
         model.scale.setScalar(FIGURE_HEIGHT / box.getSize(new THREE.Vector3()).y);
@@ -490,14 +493,13 @@ export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
         disposeObject(figure);
         figure = model;
         turntable.add(figure);
-        onModel?.(true);
       },
       undefined,
       (err) => console.warn("Couldn't load your 3D scan from", MODEL_URL, err)
     );
   })();
 
-  // ---- render loop (paused while the tab is hidden)
+  // ---- render loop (paused while the tab is hidden or Home is closed)
   let raf = 0, last = performance.now(), t = 0;
   const dustPos = dust.geometry.attributes.position;
 
@@ -561,34 +563,30 @@ export function createArena(canvas, { onModel, mix: startMix = 0 } = {}) {
     renderer.render(scene, camera);
   }
 
-  function onVisibility() {
+  function play() {
     cancelAnimationFrame(raf);
-    if (document.visibilityState === "visible") {
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    }
+    if (!canvas.parentElement || document.visibilityState !== "visible") return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
   }
-  document.addEventListener("visibilitychange", onVisibility);
-  raf = requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", play);
 
   return {
+    attach(host) {
+      host.appendChild(canvas);
+      sizer.observe(host);
+      resize();
+      play();
+    },
+    detach() {
+      sizer.disconnect();
+      canvas.remove();
+      onUp();
+      play();
+    },
     setMix,
     // Training body map levels, 0–1 each: { achilles, legs, core }.
     setBodyMap: ({ achilles = 0, legs = 0, core = 0 } = {}) => bodyTarget.set(achilles, legs, core),
     toggleCatDance: () => cat.toggleDance(),
-    dispose() {
-      disposed = true;
-      cancelAnimationFrame(raf);
-      sizer.disconnect();
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      canvas.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("visibilitychange", onVisibility);
-      cat.dispose();
-      disposeObject(scene);
-      scene.environment?.dispose();
-      pmrem.dispose();
-      renderer.dispose();
-    },
   };
 }

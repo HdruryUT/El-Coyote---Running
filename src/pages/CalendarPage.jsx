@@ -48,7 +48,7 @@ export default function CalendarPage({ now, zones, activities, isDemo, goTo }) {
         context={`Calendar · ${month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`}
         lead={before ? "Week 1 starts" : during ? `Week ${pos.week.week}:` : "The block is"}
         rest={before ? `${weekDate(0).toLocaleDateString(undefined, { weekday: "long" })}.` : during ? `${pos.week.focus.charAt(0).toLowerCase() + pos.week.focus.slice(1)}.` : "complete."}
-        facts={[`${daysUntilRace(now)} days to ${RACE_NAME}`, `${BLOCK.weeks.length} weeks`, "Strength Mon + Fri, long run Sat"]}
+        facts={[daysUntilRace(now) > 0 && `${daysUntilRace(now)} ${daysUntilRace(now) === 1 ? "day" : "days"} to ${RACE_NAME}`, `${BLOCK.weeks.length} weeks`, "Strength Mon + Fri, long run Sat"]}
       />
       <div className="split">
         <GlassCard

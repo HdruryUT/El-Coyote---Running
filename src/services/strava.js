@@ -32,6 +32,7 @@ async function allPages(getPage) {
   const out = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const batch = await getPage(page);
+    if (!Array.isArray(batch)) throw new Error("Strava sent something unexpected. Try again in a minute.");
     out.push(...batch.map(slim));
     if (batch.length < PER_PAGE) break;
   }
@@ -58,11 +59,17 @@ const isRun = (a) => a.type === "Run" || a.sport_type === "Run";
 // Strava writes local start times with a "Z" that isn't true; drop it, or early-morning runs land
 // on the day before.
 export const localStart = (a) => (a.start_date_local ? a.start_date_local.replace(/Z$/, "") : a.start_date);
+// Saved activities with anything unreadable dropped, or null when there are none to show.
+export function usable(saved) {
+  if (!Array.isArray(saved)) return null;
+  const ok = (a) => a && a.id != null && !isNaN(new Date(localStart(a) ?? NaN));
+  return saved.every(ok) ? saved : saved.filter(ok);
+}
 const toRun = (a) => ({
   id: a.id,
   name: a.name,
   date: localStart(a),
-  miles: a.distance / METERS_PER_MILE,
+  miles: (a.distance || 0) / METERS_PER_MILE,
   seconds: a.moving_time,
   climbFt: a.total_elevation_gain != null ? a.total_elevation_gain * 3.28084 : null,
   hr: a.average_heartrate || null,
@@ -131,8 +138,9 @@ export async function fetchActivitiesFromBackend() {
   return allPages(async (page) => {
     const res = await fetch(`/api/strava/activities?per_page=${PER_PAGE}&page=${page}&after=${historyStart()}`);
     if (res.status === 401) throw new Error("Strava isn't connected. Connect it first.");
-    if (!res.ok) throw new Error(`Strava sync failed (${res.status}).`);
-    return res.json();
+    if (res.status === 429) throw new Error("Strava is limiting requests right now. Try again in about 15 minutes.");
+    if (!res.ok) throw new Error(`Strava sync failed (${res.status}). Try again in a minute.`);
+    return res.json().catch(() => null); // not JSON: allPages reports it
   });
 }
 
