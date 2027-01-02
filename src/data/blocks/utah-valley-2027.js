@@ -1,11 +1,12 @@
 // The Utah Valley Marathon block: 22 weeks, Mon Jan 4 – Sat June 5, 2027.
-// Starts from under 20 miles a week; strength Mon + Fri, long run Sat, easy Sunday.
+// Starts after a few very light months; strength Mon + Fri, long run Sat, easy Sunday.
 //
 // Rules the weeks follow (why: see METHOD below; checked when the plan was written):
 // - Two hard days a week at most (Wed + Sat), never back to back. Tuesday grows into an easy
 //   medium-long run.
-// - No training run is more than 10% longer than the longest run of the 30 days before it.
-// - Downhill running most weeks from week 5, small doses first; the last big one is 3 weeks out.
+// - Long runs grow 1 mile at a time up to 10, then by 10% or less over the longest run of the
+//   30 days before. (1 mile is more than 10% early on: the price of getting back in time.)
+// - Downhill running most weeks from week 6, small doses first; the last big one is 3 weeks out.
 // - Mileage falls every week of the 3-week taper.
 // Paces shown in the app come from CURRENT fitness, not the goal; the goal is checked at the
 // 10K test (week 12) and the half tune-up (week 16).
@@ -35,24 +36,24 @@ const POWER = ["Heavy + fast", "Reactive"];
 // [phase, focus, [Mon, Fri] strength, Tue, Wed, Thu, Sat, Sun]
 const DOWN = " + 6 downhill strides";
 const ROWS = [
-  ["Base", "Ease in: every run conversational", FOUNDATION, easy(4), easy(3), easy(3), long(7.5), recovery(2.5)],
-  ["Base", "Find your rhythm", FOUNDATION, easy(4, " + strides"), easy(4), easy(4), long(8), recovery(3)],
-  ["Base", "Steady miles, nothing hard", FOUNDATION, easy(5, " + strides"), easy(5), easy(4), long(8.5), recovery(3.5)],
-  ["Cutback", "Cutback: absorb the first three weeks", FOUNDATION, easy(4), easy(4, " + strides"), easy(3), long(7), recovery(3)],
-  ["Base", "First threshold miles, first downhill strides", HEAVY, easy(6, DOWN), tempo(5, "2 @ threshold"), easy(5), long(9), recovery(3.5)],
-  ["Base", "Grow the easy miles", HEAVY, easy(7, DOWN), tempo(6, "3 @ threshold"), easy(5), long(9.5), recovery(3.5)],
-  ["Base", "Biggest base week", HEAVY, easy(8, DOWN), tempo(7, "2 × 2 mi @ threshold"), easy(5), long(10), recovery(4)],
-  ["Cutback", "Cutback: lighter legs before the build", HEAVY, easy(6), easy(5, " + strides"), easy(5), long(8.5), recovery(3)],
-  ["Build", "Threshold, plus the first downhill long run", HEAVY, easy(8, " + 6 hill strides"), tempo(7, "4 @ threshold"), easy(7), long(11, "last 2 gently downhill"), recovery(4)],
-  ["Build", "Speed returns", HEAVY, easy(9, DOWN), intervals(8, "6 × 800m"), easy(7), long(12, "rolling route"), recovery(4)],
-  ["Build", "Longer downhill finish", HEAVY, easy(10), tempo(9, "5 @ threshold"), easy(7), long(13, "last 4 downhill"), recovery(4)],
-  ["Checkpoint", "Checkpoint 1: 10K test on Saturday", ["Heavy", "Activation only (test tomorrow)"], easy(6, " + strides"), easy(7), easy(5), { type: "test", miles: 10, label: "10K test (10 mi with warm-up + cool-down)" }, recovery(6)],
-  ["Build", "Marathon pace joins the long run", HEAVY, easy(10, DOWN), tempo(9, "5 @ threshold"), easy(8), long(14, "5 @ marathon pace"), recovery(4)],
-  ["Build", "Speed, then a downhill finish", HEAVY, easy(11), intervals(9, "5 × 1000m"), easy(8), long(15, "last 5 downhill"), recovery(5)],
-  ["Build", "Marathon pace over hills, like miles 7–12", HEAVY, easy(11, DOWN), tempo(10, "2 × 2.5 mi @ threshold"), easy(8), long(16.5, "8 @ marathon pace, rolling"), recovery(5)],
+  ["Base", "Back into it: four short, easy runs", FOUNDATION, easy(3), rest(), easy(3), long(5), recovery(2)],
+  ["Base", "Find your rhythm", FOUNDATION, easy(4), rest(), easy(3), long(6), recovery(3)],
+  ["Base", "Five days a week, nothing hard", FOUNDATION, easy(4, " + strides"), easy(3), easy(3), long(7), recovery(3)],
+  ["Cutback", "Cutback, with a 5K on Saturday to set your paces", FOUNDATION, easy(3), easy(3, " + strides"), easy(3), { type: "test", miles: 5, label: "5K time trial (5 mi with warm-up + cool-down)" }, recovery(2)],
+  ["Base", "Grow the easy miles", HEAVY, easy(5), easy(5, " + strides"), easy(4), long(8), recovery(3)],
+  ["Base", "First threshold miles and downhill strides", HEAVY, easy(6, DOWN), tempo(5, "2 @ threshold"), easy(4), long(9), recovery(3)],
+  ["Base", "Back to double digits", HEAVY, easy(7, DOWN), tempo(6, "3 @ threshold"), easy(4), long(10), recovery(3)],
+  ["Cutback", "Cutback: lighter legs before the build", HEAVY, easy(5), easy(5, " + strides"), easy(4), long(8), recovery(3)],
+  ["Build", "Threshold, plus the first downhill long run", HEAVY, easy(7, " + 6 hill strides"), tempo(7, "4 @ threshold"), easy(6), long(11, "last 2 gently downhill"), recovery(4)],
+  ["Build", "Speed returns", HEAVY, easy(8, DOWN), intervals(7, "5 × 800m"), easy(7), long(12, "rolling route"), recovery(4)],
+  ["Build", "Longer downhill finish", HEAVY, easy(9), tempo(8, "4 @ threshold"), easy(7), long(13, "last 4 downhill"), recovery(4)],
+  ["Checkpoint", "Checkpoint 1: 10K test on Saturday", ["Heavy", "Activation only (test tomorrow)"], easy(6, " + strides"), easy(6), easy(5), { type: "test", miles: 10, label: "10K test (10 mi with warm-up + cool-down)" }, recovery(5)],
+  ["Build", "Marathon pace joins the long run", HEAVY, easy(10, DOWN), tempo(9, "5 @ threshold"), easy(7), long(14, "5 @ marathon pace"), recovery(4)],
+  ["Build", "Speed, then a downhill finish", HEAVY, easy(11), intervals(9, "5 × 1000m"), easy(7), long(15, "last 5 downhill"), recovery(5)],
+  ["Build", "Marathon pace over hills, like miles 7–12", HEAVY, easy(10, DOWN), tempo(10, "2 × 2.5 mi @ threshold"), easy(8), long(16.5, "8 @ marathon pace, rolling"), recovery(5)],
   ["Checkpoint", "Checkpoint 2: half marathon tune-up on Saturday", ["Heavy", "Activation only (half tomorrow)"], easy(7, " + strides"), easy(8), easy(5), { type: "halfmarathon", miles: 15, label: "🏁 Half tune-up (13.1 + warm-up)" }, recovery(5)],
-  ["Peak", "Recover early, then long and downhill", POWER, easy(10), easy(10, " + strides"), easy(9), long(18, "last 6 downhill"), recovery(5)],
-  ["Peak", "Rehearse the course: early and downhill", POWER, easy(12), tempo(10, "5 @ threshold"), easy(8), long(19.5, "downhill rehearsal, last 4 @ marathon pace"), recovery(5)],
+  ["Peak", "Recover early, then long and downhill", POWER, easy(10), easy(10, " + strides"), easy(8), long(18, "last 6 downhill"), recovery(5)],
+  ["Peak", "Rehearse the course: early and downhill", POWER, easy(11), tempo(10, "5 @ threshold"), easy(8), long(19.5, "downhill rehearsal, last 4 @ marathon pace"), recovery(5)],
   ["Peak", "Peak week: longest run, 3 weeks out", POWER, easy(12), intervals(9, "4 × 1000m"), easy(8), long(21, "10 @ marathon pace, downhill"), recovery(5)],
   ["Taper", "Taper: trim volume, keep the rhythm", ["Heavy + fast (last heavy)", "Reactive"], easy(9, " + strides"), tempo(9, "4 @ threshold"), easy(6), long(14, "flat or soft ground"), recovery(4)],
   ["Taper", "Sharpen and rest", [null, "Taper maintenance (last loaded)"], easy(6, " + strides"), tempo(7, "3 @ marathon pace"), easy(4), long(10), recovery(3)],
@@ -109,8 +110,9 @@ const pacing = {
 const method = [
   { title: "Mostly easy miles", text: "More than four miles in five are easy. In data from 119,000 marathoners, faster runners did more easy running, not more hard running.", source: { label: "Study", url: "https://uhra.herts.ac.uk/id/eprint/11487/" } },
   { title: "Two hard days, never in a row", text: "Wednesday is threshold or intervals. Saturday rotates between marathon pace and downhill finishes." },
-  { title: "Long runs grow 10% or less", text: "In 5,200 runners, a run more than 10% longer than their longest of the past 30 days came with a 64% higher injury rate.", source: { label: "Study", url: "https://blogs.bmj.com/bjsm/?p=11751" } },
-  { title: "Downhill, little and often", text: "Ten downhill sessions cut quad soreness in a small study; five weren't clearly enough. So short downhill strides start in week 5 and long downhill finishes in week 9.", source: { label: "Study", url: "https://researchonline.ljmu.ac.uk/id/eprint/24976/" } },
+  { title: "Long runs grow slowly", text: "One mile at a time up to 10, then 10% or less. In 5,200 runners, a run more than 10% longer than their longest of the past 30 days came with a 64% higher injury rate, so if the early weeks leave you sore, repeat one before moving on.", source: { label: "Study", url: "https://blogs.bmj.com/bjsm/?p=11751" } },
+  { title: "Downhill, little and often", text: "Ten downhill sessions cut quad soreness in a small study; five weren't clearly enough. So short downhill strides start in week 6 and long downhill finishes in week 9.", source: { label: "Study", url: "https://researchonline.ljmu.ac.uk/id/eprint/24976/" } },
+  { title: "Practice on the course", text: "The paved Provo River Trail follows the lower canyon: climb easy, turn around, run the downhill finish. A rockslide closed part of it by Bridal Veil Falls in October 2026, so check what's open first. Stay off US-189.", source: { label: "Trail guide", url: "https://railtraillife.com/provo-river-parkway-guide/" } },
   { title: "Heavy lifting stays", text: "Heavy strength work improves running economy, most clearly at faster paces like yours.", source: { label: "Review", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11052887/" } },
   { title: "A strict 3-week taper", text: "Across 158,000 runners, steady 3-week tapers went with finishes about 2.6% faster than minimal ones.", source: { label: "Study", url: "https://www.frontiersin.org/articles/10.3389/fspor.2021.735220" } },
 ];

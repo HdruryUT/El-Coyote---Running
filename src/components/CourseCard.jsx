@@ -20,7 +20,7 @@ export default function CourseCard() {
         tip={(d) => <>Mile {d.mi.toFixed(1)} · <b>about {d.ft.toLocaleString()} ft</b></>}
       />
       <div className="key"><span><i className="k-climb" />Climbs: miles {climbs.map((c) => `${c.from}–${c.to}`).join(" and ")}</span><span>{aid.length} aid stations before the finish, GU at {gels.join(", ")}</span></div>
-      <p className="hint">Shape from <a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>; heights are approximate and small rollers are smoothed out. Check it again when the 2027 course is confirmed.</p>
+      <p className="hint">Shape from <a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>; heights are approximate and small rollers are smoothed out. Check it again when the 2027 course is confirmed: US-189 is being widened along Deer Creek.</p>
     </GlassCard>
   );
 }

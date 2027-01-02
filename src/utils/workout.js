@@ -7,6 +7,7 @@ export const isRunDay = (day) => day.miles > 0;
 // Race day runs at the goal; everything else trains at current fitness.
 export const paceFor = (zones, day, goalSeconds) => {
   if (day.type === "race") return { text: fmtPace(goalSeconds / 26.2188), label: "Goal pace" };
+  if (/^5K/.test(day.label)) return zonePace(zones, "intervals");
   const zone = day.type === "tempo" && /marathon pace/.test(day.label) ? "marathon" : zoneForWorkout(day.type);
   const pace = zone ? zonePace(zones, zone) : null;
   // Long runs with marathon-pace miles need both numbers.
