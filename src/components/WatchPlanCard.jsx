@@ -45,7 +45,6 @@ export default function WatchPlanCard() {
         <b>Goal {fmtClock(goal)}.</b> The middle of the pace range finishes in <b>{fmtClock(plan.expectedSec)}</b>; its slow
         edge is {fmtClock(plan.slowEdgeSec)}. That allows for your watch measuring ~0.6% long (tangents, GPS). Keep{" "}
         <b>Auto-Pause off</b> so aid-station stops still count.
-        {RACE_PACING.provisional && <> <b>Provisional:</b> even pace until the course profile is added.</>}
       </div>
 
       <div className="wp-controls">
@@ -61,8 +60,8 @@ export default function WatchPlanCard() {
       {/* Course strip: terrain sections with gel markers */}
       <div className="wp-strip" aria-label="Course sections and gel points">
         {plan.sections.map((s) => (
-          <div key={s.from} className={`wp-sec ${s.terrain}`} style={{ left: pct(s.from), width: pct(s.to - s.from) }}>
-            <span>{{ climb: "⛰ climb", down: "↘ downhill" }[s.terrain] || "even pace"} · {fmtPace(s.lo)}–{fmtPace(s.hi)}</span>
+          <div key={s.from} className={`wp-sec ${s.terrain}`} style={{ left: pct(s.from), width: pct(s.to - s.from) }} title={`Miles ${s.from}–${s.to}: ${fmtPace(s.lo)}–${fmtPace(s.hi)}`}>
+            <span>{{ climb: "⛰", down: "↘" }[s.terrain] || ""}{s.len >= 5 && ` ${fmtPace(s.lo)}–${fmtPace(s.hi)}`}</span>
           </div>
         ))}
         {plan.gels.map((mi, i) => (
@@ -100,7 +99,7 @@ export default function WatchPlanCard() {
               <span className="wp-step-pace">{s.paceLo}–{s.paceHi}/mi</span>
             </div>
             <div className="wp-setup">Watch step: {s.miles.toFixed(2)} mi</div>
-            <div className="wp-step-then">{s.kind === "gel" ? "⚡ " : s.kind === "finish" ? "🏁 " : "⛰ "}{s.then}</div>
+            <div className="wp-step-then">{s.kind === "gel" ? "⚡ " : s.kind === "finish" ? "🏁 " : s.then.startsWith("Climb") ? "⛰ " : "↘ "}{s.then}</div>
           </div>
         ))}
       </div>

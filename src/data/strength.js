@@ -70,6 +70,11 @@ export const EXERCISES = {
     cue: "Knee-height box, drive through the top foot, don't push off the bottom one. Control the step down.",
     why: "Single-leg strength that carries over directly to hills.",
   },
+  stepDown: {
+    name: "Slow step-downs",
+    cue: "Stand on a low box on one leg, lower the other heel to the floor over 4 seconds, tap, drive back up. Knee over the toes, hips level.",
+    why: "Your quads act as brakes on every downhill stride. This trains exactly that, for a course that drops 1,444 ft.",
+  },
   hipThrust: {
     name: "Hip thrust",
     cue: "Upper back on a bench, chin tucked, drive the hips up to a full lockout, squeeze one second.",
@@ -178,6 +183,7 @@ export const PHASES = [
           { name: "Power", items: [["plateHops", "2 × 10 over a line"]] },
           { name: "Strength", items: [
             ["stepUp", "2 × 10 each leg, bodyweight"],
+            ["stepDown", "2 × 6 each leg, low box, 4 sec down"],
             ["tibRaise", "2 × 15"],
           ] },
           { name: "Trunk", items: [
@@ -211,7 +217,8 @@ export const PHASES = [
           { name: "Strength", items: [
             ["trapBarDL", "4 × 4–5 @ RPE 8"],
             ["frontRackLunge", "3 × 6 each leg, heavy"],
-            ["rfess", "3 × 6 each leg"],
+            ["rfess", "2 × 6 each leg"],
+            ["stepDown", "2 × 8 each leg, 4 sec down, add weight when easy"],
             ["soleusRaise", "3 × 8 heavy, 2-sec pause"],
           ] },
           { name: "Trunk", items: [

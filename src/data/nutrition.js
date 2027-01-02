@@ -65,15 +65,15 @@ export const RACE_DAY = [
       { when: "Wed & Thu", what: "Gradually shift meals toward carbs (~3–4 g/lb): rice, pasta, potatoes, bread, fruit. Keep protein moderate, fat lower. Don't overeat — you're topping off glycogen, not stuffing." },
       { when: "Fri (day before)", what: "Carb-forward, familiar, low-fiber foods. Bigger lunch, early light dinner (pasta/rice + light protein), because breakfast comes very early. Hydrate with electrolytes all day. Avoid new/spicy/greasy food and alcohol." },
       { when: "Every day through Fri", what: "Keep your usual scoop of beet powder (≈700 mg nitrate from the betaine nitrate + beet root) with breakfast. Skip antiseptic mouthwash — it blunts the nitrate effect. Pink urine is harmless." },
-      { when: "Fri evening", what: "Lay out all gear. Check the race's shuttle time and set two alarms. Be in bed early; Thursday night's sleep matters most." },
+      { when: "Fri evening", what: "Lay out all gear. Set two alarms: buses leave Provo from 3:10 AM, the last at 4:15, and there is no parking at the start. The race site lists both 200 N 100 W and 200 N 200 W for the pickup, so confirm which. Be in bed early; Thursday night's sleep matters most." },
     ],
   },
   {
     section: "Race morning: Sat Jun 5, 6:00 AM start",
     rows: [
-      { when: "~3:00 AM", what: "Familiar breakfast, ~600–800 cal, carb-heavy & low fiber: oatmeal + banana + honey, or bagel + peanut butter + banana. Coffee if that's your routine. If the shuttle leaves early, pack it and eat on the way. Rehearse this timing before a few early long runs." },
+      { when: "~2:30–3:00 AM", what: "Familiar breakfast, ~600–800 cal, carb-heavy & low fiber: oatmeal + banana + honey, or bagel + peanut butter + banana. Coffee if that's your routine. Or pack it and eat on the bus. Rehearse this timing before a few early long runs." },
       { when: "3:00–4:30 AM", what: "1 scoop Re-Lyte (810 mg sodium, 400 mg potassium) in 16–20 oz water, with or after breakfast. Finish it by ~4:30 so there's time for a bathroom stop. Plus ½ scoop of beet powder with breakfast (≈350 mg nitrate) — nitrate peaks 2–3 h later, and the half dose keeps race-morning stomach easy." },
-      { when: "At the start", what: "It can be cold up the canyon before sunrise: wear a throwaway layer until the gun." },
+      { when: "At the start", what: "The race expects 35–45°F in Wallsburg, then 65–75°F at the finish: wear a throwaway layer until the gun." },
       { when: "5:45–5:50 AM", what: "1 gel (24 g carbs) with a few sips of water. Use the bathroom. Nothing new." },
     ],
   },
@@ -81,9 +81,9 @@ export const RACE_DAY = [
     section: "During the race (26.2 mi)",
     rows: [
       { when: "Every gel buzz", what: "Honey Stinger Watermelon Lime gel + a few sips of water, and 1 salt chew with every other gel. The Watch plan above has the exact miles and how many to carry. Sip sports drink at aid stations from about halfway for more carbs. If your stomach turns, skip a gel and space them out." },
-      { when: "Fluids", what: "Drink to thirst at aid stations — small, frequent sips. Alternate water and sports drink. Favor electrolytes in heat; avoid over-drinking plain water." },
+      { when: "Fluids", what: "Drink to thirst — small, frequent sips. Aid is at miles 3, 5, 7, 9, 11, 12.8, 15, 17.4, 19.4, 21, 23, 24 and 25, with GU at 7, 12.8 and 19.4 and fruit at 11, 15, 21 and 24. Alternate water and sports drink. Favor electrolytes in heat; avoid over-drinking plain water." },
       { when: "Electrolytes", what: "Cool morning: 1 salt chew with every other gel. June can warm up quickly after sunrise; go to a chew with every gel if it's warm, you're caked in salt, or a cramp is starting." },
-      { when: "Pacing", what: "The course drops 1,444 ft, so early miles will feel too easy. Hold the range anyway: pounding downhill early is what wrecks the quads for the last 10K." },
+      { when: "Pacing", what: "The course drops 1,444 ft, about 40% of it by mile 7, so the early miles will feel too easy. Hold the range anyway: pounding downhill early is what wrecks the quads for the last 10K." },
     ],
   },
   {

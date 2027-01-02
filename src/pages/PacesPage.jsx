@@ -82,7 +82,7 @@ export default function PacesPage({ now, zones, effort, onSetEffort, activities,
               ))}
             </tbody>
           </table>
-          <p className="hint">Flat-course times. If a checkpoint comes in well slower, pick the goal it points to.</p>
+          <p className="hint">Flat-course times. Run them at about 4,500–5,000 ft, like the second half of the race, and there is no altitude to adjust for. If a checkpoint comes in well slower, pick the goal it points to.</p>
         </GlassCard>
 
         <GlassCard title="Set from a recent run">
