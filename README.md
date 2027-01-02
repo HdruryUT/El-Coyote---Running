@@ -7,7 +7,7 @@ hat that wanders around it (tap the player name for its secret dance).
 | Page | What's there |
 |---|---|
 | **Home** | Verse of the day, hologram, today, this week, latest run, training load, goal check, and a tile for every page |
-| **Calendar** | Month grid of planned vs. done, the 22-week block, and the research behind it |
+| **Calendar** | Month grid of planned vs. done, warm-up and cool-down for each run, the 22-week block, and the research behind it |
 | **Analyzer** | One run: heart rate, pace and elevation with a scrubber, mile splits, zones, route |
 | **Strength** | Monday and Friday sessions for the current phase |
 | **Fuel** | Fuel calculator, eating, grocery |

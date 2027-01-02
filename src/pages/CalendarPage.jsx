@@ -7,6 +7,7 @@ import { paceFor, shortLabel, listLabel, tagFor, isRunDay, round1 } from "../uti
 import { useGoal } from "../hooks/useGoal.js";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import GlassCard, { Figure } from "../components/ui/GlassCard.jsx";
+import RoutineCard from "../components/RoutineCard.jsx";
 import { Bars } from "../components/ui/charts.jsx";
 
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -100,20 +101,24 @@ export default function CalendarPage({ now, zones, activities, isDemo, goTo }) {
             ) : <p className="muted">{picked > today ? "Still to come." : activities ? "Nothing logged." : "Sync Strava to see what you did."}</p>}
           </GlassCard>
 
-          <GlassCard title={before ? "First week" : "This week"} pill={`Week ${pos.week.week}`}>
-            <Figure value={during ? weekDone : weekPlan} unit={during ? `of ${weekPlan} mi` : "mi planned"} />
-            {during && <div className="bar"><i style={{ width: `${Math.min(100, (weekDone / weekPlan) * 100)}%` }} /></div>}
-            <p>{pos.week.focus}.</p>
-          </GlassCard>
-
-          {upNext.length > 0 && (
-            <GlassCard title="Up next">
-              <ul className="list">
-                {upNext.map(({ d, plan: p }) => <li key={dateKey(d)}><span className="when">{d.toLocaleDateString(undefined, { weekday: "short" })}</span><span>{listLabel(p.day)}</span></li>)}
-              </ul>
-            </GlassCard>
-          )}
+          {plan && <RoutineCard key={`${dateKey(picked)}-${log?.runMiles > 0}`} day={plan.day} done={log?.runMiles > 0} />}
         </div>
+      </div>
+
+      <div className="grid two">
+        <GlassCard title={before ? "First week" : "This week"} pill={`Week ${pos.week.week}`}>
+          <Figure value={during ? weekDone : weekPlan} unit={during ? `of ${weekPlan} mi` : "mi planned"} />
+          {during && <div className="bar"><i style={{ width: `${Math.min(100, (weekDone / weekPlan) * 100)}%` }} /></div>}
+          <p>{pos.week.focus}.</p>
+        </GlassCard>
+
+        {upNext.length > 0 && (
+          <GlassCard title="Up next">
+            <ul className="list">
+              {upNext.map(({ d, plan: p }) => <li key={dateKey(d)}><span className="when">{d.toLocaleDateString(undefined, { weekday: "short" })}</span><span>{listLabel(p.day)}</span></li>)}
+            </ul>
+          </GlassCard>
+        )}
       </div>
 
       <GlassCard title="Block to race" pill={`${BLOCK.weeks.length} weeks`}>

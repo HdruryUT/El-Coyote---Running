@@ -369,6 +369,10 @@ div > .callout:not(.card .callout) { background: var(--glass); }
 .fuel-grid, .wp-fuel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
 .course { display: block; width: 100%; max-height: 380px; object-fit: contain; border-radius: 12px; background: #fff; }
 .list .tall { line-height: 1.5; }
+.routine { margin-top: 10px; }
+.routine li { line-height: 1.45; }
+.routine .muted { font-size: 13px; }
+.routine em { font-size: 13px; }
 
 .table-scroll { overflow-x: auto; }
 .grid-table, table.grid { width: 100%; border-collapse: collapse; font-size: 14px; }
