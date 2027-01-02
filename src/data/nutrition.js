@@ -60,6 +60,14 @@ export const GROCERY = [
 // Race week and race morning for the active race (Utah Valley Marathon: Sat June 5, 6:00 AM start).
 export const RACE_DAY = [
   {
+    section: "Train your stomach: long runs, weeks 9–19",
+    rows: [
+      { when: "Weeks 9–11", what: "A gel every 40 minutes, with plain water only. Eat your race breakfast before at least one of these." },
+      { when: "Weeks 13–15", what: "A gel every 30 minutes. In week 15, run hills at marathon pace and take the gels before or after them, not on them." },
+      { when: "Weeks 16–19", what: "The full race routine, breakfast included, on the half tune-up and long runs. If every 30 minutes feels easy, try every 25. Nothing new after week 19." },
+    ],
+  },
+  {
     section: "Carb-load: Wed Jun 2 → Fri Jun 4",
     rows: [
       { when: "Wed & Thu", what: "Gradually shift meals toward carbs (~3–4 g/lb): rice, pasta, potatoes, bread, fruit. Keep protein moderate, fat lower. Don't overeat — you're topping off glycogen, not stuffing." },
@@ -72,7 +80,7 @@ export const RACE_DAY = [
     section: "Race morning: Sat Jun 5, 6:00 AM start",
     rows: [
       { when: "~2:30–3:00 AM", what: "Familiar breakfast, ~600–800 cal, carb-heavy & low fiber: oatmeal + banana + honey, or bagel + peanut butter + banana. Coffee if that's your routine. Or pack it and eat on the bus. Rehearse this timing before a few early long runs." },
-      { when: "3:00–4:30 AM", what: "1 scoop Re-Lyte (810 mg sodium, 400 mg potassium) in 16–20 oz water, with or after breakfast. Finish it by ~4:30 so there's time for a bathroom stop. Plus ½ scoop of beet powder with breakfast (≈350 mg nitrate) — nitrate peaks 2–3 h later, and the half dose keeps race-morning stomach easy." },
+      { when: "3:00–4:30 AM", what: "16–20 oz water with or after breakfast, finished by ~4:30 so there's time for a bathroom stop. Re-Lyte only if it has sat well before long runs, and then half a scoop. No beet powder this morning." },
       { when: "At the start", what: "The race expects 35–45°F in Wallsburg, then 65–75°F at the finish: wear a throwaway layer until the gun." },
       { when: "5:45–5:50 AM", what: "1 gel (24 g carbs) with a few sips of water. Use the bathroom. Nothing new." },
     ],
@@ -80,9 +88,9 @@ export const RACE_DAY = [
   {
     section: "During the race (26.2 mi)",
     rows: [
-      { when: "Every gel buzz", what: "Honey Stinger Watermelon Lime gel + a few sips of water, and 1 salt chew with every other gel. The Watch plan above has the exact miles and how many to carry. Sip sports drink at aid stations from about halfway for more carbs. If your stomach turns, skip a gel and space them out." },
-      { when: "Fluids", what: "Drink to thirst — small, frequent sips. Aid is at miles 3, 5, 7, 9, 11, 12.8, 15, 17.4, 19.4, 21, 23, 24 and 25, with GU at 7, 12.8 and 19.4 and fruit at 11, 15, 21 and 24. Alternate water and sports drink. Favor electrolytes in heat; avoid over-drinking plain water." },
-      { when: "Electrolytes", what: "Cool morning: 1 salt chew with every other gel. June can warm up quickly after sunrise; go to a chew with every gel if it's warm, you're caked in salt, or a cramp is starting." },
+      { when: "Every gel buzz", what: "1 Honey Stinger Watermelon Lime gel with several good swallows of plain water. The Watch plan above puts each one at an aid station, so there is water, and keeps them off the climbs. If your stomach turns, slow down, take only water for 15 minutes, and skip that gel." },
+      { when: "Water or sports drink", what: "Water is the default. A cup of sports drink can replace a gel, but never goes on top of one: together they're more sugar than your stomach can clear, especially on a climb. Drink to thirst. Aid is at miles 3, 5, 7, 9, 11, 12.8, 15, 17.4, 19.4, 21, 23, 24 and 25." },
+      { when: "Salt", what: "The gels already carry 100 mg sodium each. Bring 2–3 salt chews for a hot day or a cramp, and otherwise leave them in your pocket." },
       { when: "Pacing", what: "The course drops 1,444 ft, about 40% of it by mile 7, so the early miles will feel too easy. Hold the range anyway: pounding downhill early is what wrecks the quads for the last 10K." },
     ],
   },
@@ -99,12 +107,10 @@ export const RACE_DAY = [
 // The gels used on race day (per gel): Honey Stinger Watermelon Lime electrolyte gel.
 // everyMin: spacing in the race (optionally tighter after lateAfterMin, every lateEveryMin — not
 // used now). preStart: one gel 10–15 min before the gun.
-export const RACE_GEL = { name: "Honey Stinger Watermelon Lime", carbsG: 24, sodiumMg: 100, everyMin: 25, preStart: 1 };
-// Taken with every other gel during the race (gels 2, 4, 6) — enough for a cool (50s °F) morning
-// since the gels carry 100 mg sodium each. Set everyNthGel to 1 for a chew with every gel if it's warm.
-export const RACE_SALT_CHEW = { sodiumMg: 100, potassiumMg: 30, perGel: 1, everyNthGel: 2 };
-// Pre-race electrolyte drink, 2–3 hours before the start.
-export const RACE_PRELOAD = { name: "Re-Lyte", sodiumMg: 810, potassiumMg: 400 };
+// 30 min, not 25, until tighter spacing has been practiced on long runs.
+export const RACE_GEL = { name: "Honey Stinger Watermelon Lime", carbsG: 24, sodiumMg: 100, everyMin: 30, preStart: 1 };
+// Salt chews are for heat or cramps only, so they aren't scheduled. To schedule them again, pass
+// { sodiumMg, perGel, everyNthGel } as `chew` to buildWatchPlan.
 
 export const GEAR = [
   {
@@ -138,7 +144,7 @@ export const GEAR = [
   {
     group: "Fuel & tech",
     items: [
-      { name: "Energy gels / chews", note: "Honey Stinger Watermelon Lime gels and salt chews — the Watch plan says how many, spare included." },
+      { name: "Energy gels / chews", note: "Honey Stinger Watermelon Lime gels — the Watch plan says how many, spare included. 2–3 salt chews for heat or cramps." },
       { name: "Race belt / gel pockets", note: "Tested so it doesn't bounce or chafe." },
       { name: "Electrolyte / salt caps", note: "If you use them — pre-count the dose." },
       { name: "GPS watch", note: "Charged the night before, set to your pacing screen." },
