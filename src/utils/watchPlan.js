@@ -60,7 +60,7 @@ export function buildWatchPlan(sections, { goalSeconds, gelEveryMin = 25, firstG
     ...secs.slice(1).map((s) => ({
       mi: s.from,
       kind: "pace",
-      label: s.terrain === "climb" ? "Climb starts — ease off to the climb pace" : "Climb done — back to goal pace",
+      label: s.cue ? s.cue : s.terrain === "climb" ? "Climb starts — ease off to the climb pace" : "Climb done — back to goal pace",
     })),
     { mi: RACE_MI, kind: "finish", label: "Finish" },
   ].sort((a, b) => a.mi - b.mi);

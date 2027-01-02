@@ -130,6 +130,12 @@ export default function CalendarPage({ now, zones, activities, isDemo, goTo }) {
         <div className="key"><span><i className="k-solid" />Run</span><span><i className="k-ghost" />Planned</span><span>Checks: {BLOCK.checkpoints.map((c) => `${c.name} in week ${c.week}`).join(", ")}</span></div>
       </GlassCard>
 
+      <GlassCard title="Why it's built this way">
+        <ul className="list method">
+          {BLOCK.method.map((m) => <li key={m.title} className="tall"><span><b>{m.title}</b><br /><span className="muted">{m.text}{m.source && <> <a href={m.source.url} target="_blank" rel="noreferrer">{m.source.label}</a></>}</span></span></li>)}
+        </ul>
+      </GlassCard>
+
       <WeekList goal={goal} zones={zones} actual={actual} pos={pos} />
     </>
   );

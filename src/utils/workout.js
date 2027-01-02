@@ -8,7 +8,10 @@ export const isRunDay = (day) => day.miles > 0;
 export const paceFor = (zones, day, goalSeconds) => {
   if (day.type === "race") return { text: fmtPace(goalSeconds / 26.2188), label: "Goal pace" };
   const zone = day.type === "tempo" && /marathon pace/.test(day.label) ? "marathon" : zoneForWorkout(day.type);
-  return zone ? zonePace(zones, zone) : null;
+  const pace = zone ? zonePace(zones, zone) : null;
+  // Long runs with marathon-pace miles need both numbers.
+  if (pace && day.type === "long" && /marathon pace/.test(day.label)) return { ...pace, label: `Long, with the marathon-pace miles at ${zonePace(zones, "marathon").text}` };
+  return pace;
 };
 // "Strength — Heavy" → "Heavy" where a tag already says what kind of day it is; runs get their unit.
 export const shortLabel = (day) => day.label.replace(/^Strength — /, "").replace(/^((?:Easy|Long|Tempo|Intervals|Recovery|Shakeout) [\d.]+)/, "$1 mi");
