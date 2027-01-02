@@ -25,7 +25,7 @@ export function goalSections(sections, goalSeconds) {
   });
 }
 
-export function buildWatchPlan(sections, { goalSeconds, gelEveryMin = 25, firstGelMin = gelEveryMin, gel, chew } = {}) {
+export function buildWatchPlan(sections, { goalSeconds, gelEveryMin = 25, firstGelMin = gelEveryMin, gel, chew, aid } = {}) {
   const secs = goalSections(sections, goalSeconds);
   const sectionAt = (mi) => secs.find((s) => mi >= s.from && mi < s.to) || secs[secs.length - 1];
 
@@ -37,12 +37,17 @@ export function buildWatchPlan(sections, { goalSeconds, gelEveryMin = 25, firstG
   let t = 0, nextGel = firstGelMin * 60, lateSpacing = false;
   for (let mi = 0; mi < RACE_MI; mi += 0.01) {
     t += sectionAt(mi).mid * 0.01 * GPS_FACTOR;
-    if (t >= nextGel && RACE_MI - mi > (gel?.noGelLastMi ?? 1.5)) { // no gels inside the final stretch
+    // With aid stations given, gels are taken at one (so there's water), up to 6 minutes early,
+    // and never on a climb.
+    const due = aid
+      ? t >= nextGel - 360 && sectionAt(mi).terrain !== "climb" && aid.some((a) => Math.round(a * 100) === Math.round(mi * 100))
+      : t >= nextGel;
+    if (due && RACE_MI - mi > (gel?.noGelLastMi ?? 1.5)) { // no gels inside the final stretch
       if (lateSpacing) lateGels.push(gels.length); // placed by the tighter late spacing
       gels.push(Math.round(mi * 100) / 100);
       // Tighter spacing for the final stretch, if the gel plan asks for it.
       lateSpacing = gel?.lateAfterMin != null && t >= gel.lateAfterMin * 60;
-      nextGel += (lateSpacing ? gel.lateEveryMin : gelEveryMin) * 60;
+      nextGel = (aid ? t : nextGel) + (lateSpacing ? gel.lateEveryMin : gelEveryMin) * 60;
     }
   }
   const expectedSec = t;
@@ -119,7 +124,7 @@ export function planAsText(plan, gelEveryMin, goalSeconds) {
   const f = plan.fuel;
   const lines = [
     `RACE WATCH PLAN — goal ${fmtClock(goalSeconds)} (middle of each range ≈${fmtClock(plan.expectedSec)}, slow edge ≈${fmtClock(plan.slowEdgeSec)})`,
-    f ? `Fuel: Re-Lyte 2–3 h before; 1 gel 10–15 min before the start; then at each gel buzz (every ${gelEveryMin} min): gel${f.chews ? (f.chewEvery > 1 ? ` (+ 1 salt chew with every ${ordinal(f.chewEvery)} gel)` : " + 1 salt chew") : ""} + water (≈${Math.round(f.carbsPerHour)} g carbs/h, ≈${Math.round(f.sodiumPerHour)} mg sodium/h). Carry ${f.count + 2} gels${f.chews ? ` and ~${f.chews + 3} chews` : ""}.` : "",
+    f ? `Fuel: 1 gel 10–15 min before the start; then at each gel buzz (every ${gelEveryMin} min): gel${f.chews ? (f.chewEvery > 1 ? ` (+ 1 salt chew with every ${ordinal(f.chewEvery)} gel)` : " + 1 salt chew") : ""} + plain water, never sports drink on top of a gel (≈${Math.round(f.carbsPerHour)} g carbs/h, ≈${Math.round(f.sodiumPerHour)} mg sodium/h). Carry ${f.count + 2} gels${f.chews ? ` and ~${f.chews + 3} chews` : ""}.` : "",
     "Apple Watch › Workout › Outdoor Run › ⋯ › Create Workout › Custom — one Work step per line (distance = the Watch step):",
     ...plan.steps.map((s) => `${s.n}. Mile ${s.to.toFixed(1)}: ${s.then} — pace ${s.paceLo}–${s.paceHi}/mi (Watch step: Work ${s.miles.toFixed(2)} mi)`),
     "Keep Auto-Pause OFF so stops at aid stations still count against the clock.",
