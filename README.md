@@ -111,7 +111,7 @@ which is when the manual token is useful.
 2. Copy **Your Access Token** into the token field on Connections.
 3. Tokens expire after a few hours; regenerate and re-paste when needed.
 
-## Apple Health (sleep, HRV, resting heart rate, weight)
+## Apple Health (sleep, HRV, resting heart rate)
 
 A website can't read Apple Health, so an iPhone Shortcut sends it each morning to `/api/health/sync`.
 It's kept in your own Redis database, and both sending and viewing need a key only you have.

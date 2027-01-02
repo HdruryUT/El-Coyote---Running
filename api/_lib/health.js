@@ -76,7 +76,6 @@ export function mergeDay(old = {}, next) {
     sleep: fuller("sleep", (s) => s.asleep),
     hrv: fuller("hrv", (h) => h.n),
     rhr: next.rhr ?? old.rhr,
-    weight: next.weight ?? old.weight,
   };
 }
 

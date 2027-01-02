@@ -12,7 +12,7 @@ function defaultDistance() {
   return today && today.type === "long" && today.miles ? String(today.miles) : "10";
 }
 
-export default function FuelCalcTab({ zones, healthWeight }) {
+export default function FuelCalcTab({ zones }) {
   const longPace = zonePace(zones, "long");
   const [distance, setDistance] = useState(defaultDistance);
   const [paceStr, setPaceStr] = useState(() => (longPace ? fmtPaceMinSec((longPace.lo + longPace.hi) / 2) : ""));
@@ -54,7 +54,6 @@ export default function FuelCalcTab({ zones, healthWeight }) {
           <div className="field">
             <label>Body weight (lbs)</label>
             <input className="input" type="number" min="0" placeholder="e.g. 165" value={weight} onChange={(e) => setWeight(e.target.value)} />
-            {healthWeight && Number(weight) !== healthWeight && <div className="hint"><button type="button" className="btn ghost small" onClick={() => setWeight(String(healthWeight))}>Use {healthWeight} lb from Health</button></div>}
           </div>
           <div className="field">
             <label>Conditions</label>
