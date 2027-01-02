@@ -14,7 +14,7 @@ hat that wanders around it (tap the player name for its secret dance).
 | **Race** | Course profile, race-day plan with the watch workout, gear, and the archived Escalante course |
 | **Paces** | Training paces from a recent run, and the race goal |
 | **Year** | Daily heatmap, miles by month, highlights |
-| **Connections** | Strava sync, manual token, demo data |
+| **Connections** | Strava and Apple Health, manual token, demo data |
 
 **Day** is golden hour with an orange accent and "Red River Valley" (harmonica and men's harmonies).
 **Night** is the Milky Way with a turquoise accent and "Streets of Laredo" (a slow waltz).
@@ -111,6 +111,27 @@ which is when the manual token is useful.
 2. Copy **Your Access Token** into the token field on Connections.
 3. Tokens expire after a few hours; regenerate and re-paste when needed.
 
+## Apple Health (sleep, HRV, resting heart rate, weight)
+
+A website can't read Apple Health, so an iPhone Shortcut sends it each morning to `/api/health/sync`.
+It's kept in your own Redis database, and both sending and viewing need a key only you have.
+
+1. **Storage.** In your Vercel project: **Storage → Create Database → Upstash for Redis**, pick the
+   free plan if offered, and connect it to this project. That adds `KV_REST_API_URL` and
+   `KV_REST_API_TOKEN` for you.
+2. **Key.** Make a long random key with `openssl rand -hex 24`. In **Settings → Environment
+   Variables**, add it as `HEALTH_KEY`. Never commit it or prefix it with `VITE_`.
+3. **Redeploy**, so the new variables take effect.
+4. **Unlock.** On the live site, open **Connections → Apple Health** and enter the key. Do this once in
+   each browser you use.
+5. **Shortcut.** Open the same page on your iPhone and follow **Set up the Shortcut on your iPhone**.
+
+To shut out every device, change `HEALTH_KEY`, redeploy, and update the Shortcut. **Delete saved data**
+on the Connections page erases what's stored; it never touches Apple Health itself.
+
+Home's Recovery card compares last night with your own last 30 days. The rules are in
+`src/utils/recovery.js`.
+
 ---
 
 ## Project structure
@@ -118,7 +139,9 @@ which is when the manual token is useful.
 ```
 api/                      Vercel serverless functions (only live once deployed)
 ├─ _lib/strava.js         shared cookie + token-refresh helpers (not itself an endpoint)
-└─ strava/                login, callback, status, disconnect, activities (list), activity (one run)
+├─ _lib/health*.js        Health storage, key checks, and parsing what the Shortcut sends
+├─ strava/                login, callback, status, disconnect, activities (list), activity (one run)
+└─ health/                sync (the Shortcut posts here), data, session (unlock a browser)
 
 public/backdrops/         the day and night desert photos, desktop and phone sizes
 public/models/            cat.glb, and your own me.glb (optional, git-ignored)

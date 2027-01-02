@@ -11,6 +11,7 @@ import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import GlassCard, { Figure } from "../components/ui/GlassCard.jsx";
 import { Ring, Bars, Lines, Route } from "../components/ui/charts.jsx";
+import RecoveryCard from "../components/RecoveryCard.jsx";
 import VerseCard from "../components/VerseCard.jsx";
 
 // three.js is big — load the 3D scene separately so the page paints immediately.
@@ -30,7 +31,7 @@ function headline(pos, now) {
   return [`Week ${pos.week.week} of ${BLOCK.weeks.length}.`, say[pos.week.phase] || pos.week.phase];
 }
 
-export default function HomePage({ now, zones, thresholdSec, activities, isDemo, body, mix, pages, goTo }) {
+export default function HomePage({ now, zones, thresholdSec, activities, isDemo, body, mix, pages, nights, demoNights, goTo }) {
   const pos = currentPosition(now);
   const [goal] = useGoal();
   const days = daysUntilRace(now);
@@ -127,6 +128,8 @@ export default function HomePage({ now, zones, thresholdSec, activities, isDemo,
           </GlassCard>
         </div>
       </div>
+
+      {nights?.length > 0 && <ErrorBoundary fallback={null}><RecoveryCard days={nights} now={now} isDemo={demoNights} /></ErrorBoundary>}
 
       <div className="grid three">
         <GlassCard title="Training load" pill={demoPill || (load?.settled ? load.label : "Estimate")} note={load && "Estimated from each session's length and pace"}>

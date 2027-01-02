@@ -5,6 +5,8 @@ import { bodyStatus } from "./utils/bodyStatus.js";
 import { useLocalStorage } from "./hooks/useLocalStorage.js";
 import { useStravaAutoSync } from "./hooks/useStravaAutoSync.js";
 import { useStrava } from "./hooks/useStrava.js";
+import { useHealth } from "./hooks/useHealth.js";
+import { demoHealth } from "./utils/recovery.js";
 import { useToday } from "./hooks/useToday.js";
 import { useTimeOfDay } from "./hooks/useTimeOfDay.js";
 import { setSoundEnabled, setTrack, unlockAudio, playHover, playSelect } from "./game/audio.js";
@@ -33,7 +35,7 @@ const PAGES = [
   { id: "race", label: "Race", Icon: IconFlag, about: "Pacing, watch plan, race morning and gear." },
   { id: "paces", label: "Paces", Icon: IconGauge, about: "Training paces, and how close the goal is." },
   { id: "year", label: "Year", Icon: IconYear, about: "Every day you trained, and the best of it." },
-  { id: "connections", label: "Connections", Icon: IconLink, about: "Strava: what's synced and when." },
+  { id: "connections", label: "Connections", Icon: IconLink, about: "Strava and Apple Health: what's synced and when." },
 ];
 
 // Coming back from Strava's sign-in, land on Connections.
@@ -50,6 +52,11 @@ export default function App() {
   useStravaAutoSync();
   const strava = useStrava();
   const { activities, isDemo } = strava;
+  const health = useHealth();
+  // Real Health data wins; the demo's made-up nights only fill in beside demo runs.
+  const demoNights = isDemo && !health.days?.length;
+  const nights = useMemo(() => (demoNights ? demoHealth(now) : health.days), [demoNights, health.days, now]);
+  const weightLbs = demoNights ? null : [...(health.days || [])].reverse().find((d) => d.weight)?.weight ?? null;
 
   const zones = useMemo(() => computeZones(effort), [effort]);
   // Training load needs a threshold pace: from the saved paces, or the best synced run.
@@ -103,18 +110,18 @@ export default function App() {
       </div>
       <main className="page" key={page}>
         <ErrorBoundary>
-        {page === "home" && <HomePage {...shared} thresholdSec={thresholdSec} body={body} mix={mix} pages={PAGES} />}
+        {page === "home" && <HomePage {...shared} thresholdSec={thresholdSec} body={body} mix={mix} pages={PAGES} nights={nights} demoNights={demoNights} />}
         {page === "calendar" && <CalendarPage {...shared} />}
         {page === "analyzer" && <AnalyzerPage {...shared} runId={runId} onPick={setRunId} />}
         {page === "year" && <YearPage {...shared} />}
         {page === "strength" && <StrengthPage />}
-        {page === "fuel" && <FuelPage zones={zones} />}
+        {page === "fuel" && <FuelPage zones={zones} healthWeight={weightLbs} />}
         {page === "race" && <RacePage now={now} />}
         {page === "paces" && <PacesPage {...shared} effort={effort} onSetEffort={setEffort} />}
-        {page === "connections" && <ConnectionsPage now={now} strava={strava} denied={denied} />}
+        {page === "connections" && <ConnectionsPage now={now} strava={strava} health={health} denied={denied} />}
         </ErrorBoundary>
         <footer className="footer">
-          El Coyote · your data stays in this browser
+          El Coyote · your training data is yours alone
           <div>Photos: Romain Guy (CC0), NPS / Emily Ogden. Cat model: J-Toastie (CC-BY 3.0, via Poly Pizza).</div>
         </footer>
       </main>

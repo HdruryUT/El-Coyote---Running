@@ -264,6 +264,22 @@ svg .bar.active { fill: var(--accent); }
 .highlights { display: grid; gap: 20px; }
 .highlights .figure { font-size: 36px; }
 
+/* Recovery (Apple Health) */
+.recovery-row { display: grid; grid-template-columns: 1.15fr repeat(3, minmax(0, 1fr)); gap: 20px 30px; }
+.recovery h3 { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+.recovery .figure { font-size: 34px; }
+.recovery .chart { margin-top: 12px; }
+.grid.loose { align-items: start; }
+.card p + .meters { margin: 12px 0; }
+.meters + .btn-row { margin-top: 14px; }
+.steps { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.steps summary { cursor: pointer; font-weight: 600; }
+.steps ol { margin: 10px 0 0; padding-left: 20px; color: var(--muted); }
+.steps li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.steps b { color: var(--text); }
+.steps ul { padding-left: 18px; margin-top: 4px; }
+.steps ul li { margin: 0; }
+
 /* ---------- Calendar ---------- */
 .month-nav { display: flex; gap: 4px; }
 .month-nav button { border: 1px solid var(--edge); background: var(--well); border-radius: 99px; min-width: 32px; height: 30px; padding: 0 11px; font-size: 12.5px; font-weight: 600; }
@@ -424,7 +440,7 @@ td.when { font-weight: 600; color: var(--thread); }
   .home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home .stage { grid-column: 1 / -1; grid-row: 1; min-height: 460px; }
   .stage-canvas { inset: -10px 0 34px; }
-  .grid.three, .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.three, .tiles, .recovery-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid.splits-row, .grid.splits-row:not(:has(> :nth-child(3))), .grid.year-low { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :is(.splits-row, .year-low) > :first-child { grid-column: 1 / -1; }
   .grid.year-top:has(.race-year) { grid-template-columns: minmax(0, 1fr); }
@@ -460,6 +476,7 @@ td.when { font-weight: 600; color: var(--thread); }
   .verse { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
   .home, .grid.two, .grid.three, .grid.splits-row, .grid.splits-row:not(:has(> :nth-child(3))), .grid.year-low { grid-template-columns: minmax(0, 1fr); }
   .home .stage { min-height: 420px; }
+  .recovery-row { grid-template-columns: minmax(0, 1fr); }
   .card { padding: 16px; }
   .figure { font-size: 42px; }
   .cal { gap: 4px; }
