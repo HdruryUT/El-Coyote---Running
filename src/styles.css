@@ -212,7 +212,9 @@ svg .bar.active { fill: var(--accent); }
 .area { fill: currentColor; opacity: 0.13; }
 .end { fill: currentColor; stroke: var(--glass-solid); stroke-width: 2; }
 .s-main { color: var(--thread); }
-.s-accent { color: var(--accent); }
+.s-accent, .s-climb { color: var(--accent); }
+.s-climb .line { stroke-width: 4; }
+.s-climb .end { display: none; }
 .s-hr { color: var(--hr); }
 .s-quiet { color: var(--muted); }
 .cross { stroke: var(--text); stroke-dasharray: 2 3; opacity: 0.7; }
@@ -222,7 +224,8 @@ svg .bar.active { fill: var(--accent); }
 .tip { position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: 210px; padding: 7px 11px; border-radius: 11px; font-size: 12.5px; line-height: 1.45; background: #fbf1de; color: #2a170a; border-color: transparent; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
 .key span { display: flex; align-items: center; gap: 6px; }
-.k-solid, .k-ghost, .k-accent { width: 9px; height: 9px; border-radius: 3px; background: var(--thread); }
+.k-solid, .k-ghost, .k-accent, .k-climb { width: 9px; height: 9px; border-radius: 3px; background: var(--thread); }
+.key .k-climb { background: var(--accent); }
 .k-accent { background: var(--accent); }
 .k-ghost { background: var(--well); border: 1px solid rgba(246, 233, 207, 0.55); }
 .ring { position: relative; flex-shrink: 0; }

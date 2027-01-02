@@ -7,11 +7,11 @@ hat that wanders around it (tap the player name for its secret dance).
 | Page | What's there |
 |---|---|
 | **Home** | Verse of the day, hologram, today, this week, latest run, training load, goal check, and a tile for every page |
-| **Calendar** | Month grid of planned vs. done, and the 22-week block |
+| **Calendar** | Month grid of planned vs. done, the 22-week block, and the research behind it |
 | **Analyzer** | One run: heart rate, pace and elevation with a scrubber, mile splits, zones, route |
 | **Strength** | Monday and Friday sessions for the current phase |
 | **Fuel** | Fuel calculator, eating, grocery |
-| **Race** | Race-day plan with the watch workout, gear, and the archived Escalante course |
+| **Race** | Course profile, race-day plan with the watch workout, gear, and the archived Escalante course |
 | **Paces** | Training paces from a recent run, and the race goal |
 | **Year** | Daily heatmap, miles by month, highlights |
 | **Connections** | Strava and Apple Health, manual token, demo data |

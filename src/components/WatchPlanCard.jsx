@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
-import { RACE_PACING } from "../data/plan.js";
+import { BLOCK, RACE_PACING } from "../data/plan.js";
 import { useGoal } from "../hooks/useGoal.js";
-import { RACE_GEL, RACE_SALT_CHEW, RACE_PRELOAD } from "../data/nutrition.js";
+import { RACE_GEL } from "../data/nutrition.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { buildWatchPlan, fmtClock, planAsText, GEL_INTERVALS } from "../utils/watchPlan.js";
 
@@ -12,11 +12,11 @@ const pct = (mi) => `${(mi / RACE_MI) * 100}%`;
 // (gel, climb, finish), each with a pace alert — so the wrist does the coaching and the phone
 // stays in the pocket.
 export default function WatchPlanCard() {
-  const [stored, setGelEvery] = useLocalStorage("orca.watchPlan.gelMin.v2", RACE_GEL.everyMin); // v2: drop choices saved under the old 30-min default
+  const [stored, setGelEvery] = useLocalStorage("orca.watchPlan.gelMin.v3", RACE_GEL.everyMin); // v3: drop choices saved under the old 25-min default
   const gelEvery = GEL_INTERVALS.includes(stored) ? stored : RACE_GEL.everyMin;
   const [goal] = useGoal();
   const [copied, setCopied] = useState(false);
-  const plan = useMemo(() => buildWatchPlan(RACE_PACING.segments, { goalSeconds: goal, gelEveryMin: gelEvery, gel: RACE_GEL, chew: RACE_SALT_CHEW }), [gelEvery, goal]);
+  const plan = useMemo(() => buildWatchPlan(RACE_PACING.segments, { goalSeconds: goal, gelEveryMin: gelEvery, gel: RACE_GEL, aid: BLOCK.course?.aid }), [gelEvery, goal]);
   const f = plan.fuel;
   const fmtPace = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 
@@ -45,7 +45,6 @@ export default function WatchPlanCard() {
         <b>Goal {fmtClock(goal)}.</b> The middle of the pace range finishes in <b>{fmtClock(plan.expectedSec)}</b>; its slow
         edge is {fmtClock(plan.slowEdgeSec)}. That allows for your watch measuring ~0.6% long (tangents, GPS). Keep{" "}
         <b>Auto-Pause off</b> so aid-station stops still count.
-        {RACE_PACING.provisional && <> <b>Provisional:</b> even pace until the course profile is added.</>}
       </div>
 
       <div className="wp-controls">
@@ -61,8 +60,8 @@ export default function WatchPlanCard() {
       {/* Course strip: terrain sections with gel markers */}
       <div className="wp-strip" aria-label="Course sections and gel points">
         {plan.sections.map((s) => (
-          <div key={s.from} className={`wp-sec ${s.terrain}`} style={{ left: pct(s.from), width: pct(s.to - s.from) }}>
-            <span>{{ climb: "⛰ climb", down: "↘ downhill" }[s.terrain] || "even pace"} · {fmtPace(s.lo)}–{fmtPace(s.hi)}</span>
+          <div key={s.from} className={`wp-sec ${s.terrain}`} style={{ left: pct(s.from), width: pct(s.to - s.from) }} title={`Miles ${s.from}–${s.to}: ${fmtPace(s.lo)}–${fmtPace(s.hi)}`}>
+            <span>{{ climb: "⛰", down: "↘" }[s.terrain] || ""}{s.len >= 5 && ` ${fmtPace(s.lo)}–${fmtPace(s.hi)}`}</span>
           </div>
         ))}
         {plan.gels.map((mi, i) => (
@@ -75,19 +74,17 @@ export default function WatchPlanCard() {
 
       {f && (
         <div className="wp-fuel">
-          <div><span className="lbl">Gels + chews</span><b>{f.count} + {f.chews}</b><span className="lbl">+ {f.pre} pre-start · carry {f.count + f.pre + 1} gels, ~{f.chews + 3} chews</span></div>
-          <div className={f.carbsPerHour < 60 ? "warn" : ""}><span className="lbl">Carbs</span><b>{Math.round(f.carbsPerHour)} g/h</b><span className="lbl">{f.carbsG} g incl. pre-start · aim 60–90</span></div>
-          <div className={f.sodiumPerHour < 300 ? "warn" : ""}><span className="lbl">Sodium</span><b>{Math.round(f.sodiumPerHour)} mg/h</b><span className="lbl">gels + chews · aim 300–600</span></div>
+          <div><span className="lbl">Gels</span><b>{f.count}</b><span className="lbl">+ {f.pre} pre-start · carry {f.count + f.pre + 1}</span></div>
+          <div><span className="lbl">Carbs</span><b>{Math.round(f.carbsPerHour)} g/h</b><span className="lbl">{f.carbsG} g incl. pre-start · build toward 60 if long runs go well</span></div>
+          <div><span className="lbl">Sodium</span><b>{Math.round(f.sodiumPerHour)} mg/h</b><span className="lbl">from the gels · chews only for heat or cramps</span></div>
         </div>
       )}
       {f && (
         <ol className="wp-routine">
-          <li><b>2–3 h before:</b> 1 scoop {RACE_PRELOAD.name} ({RACE_PRELOAD.sodiumMg} mg sodium, {RACE_PRELOAD.potassiumMg} mg potassium) in 16–20 oz water; finish by ~90 min before.</li>
           <li><b>10–15 min before:</b> 1 gel with a few sips of water.</li>
-          <li><b>Every gel buzz (each {gelEvery} min):</b> 1 gel + a few sips of water{f.chewEvery > 1
-            ? <>; add {RACE_SALT_CHEW.perGel} salt chew with every {f.chewEvery === 2 ? "other" : `${f.chewEvery}th`} gel (the buzzes marked "+ salt chew").</>
-            : <> + {RACE_SALT_CHEW.perGel} salt chew.</>}</li>
-          <li><b>Aid stations:</b> drink to thirst; an extra chew only if it's warm or a cramp is starting.</li>
+          <li><b>Every gel buzz:</b> you're at an aid station. 1 gel + several good swallows of plain water. They fall about every {gelEvery} min, skipping the stations on the climbs.</li>
+          <li><b>Sports drink:</b> only in place of a gel, never on top of one.</li>
+          <li><b>Stomach turning?</b> Slow down, water only for 15 minutes, skip that gel.</li>
         </ol>
       )}
 
@@ -100,7 +97,7 @@ export default function WatchPlanCard() {
               <span className="wp-step-pace">{s.paceLo}–{s.paceHi}/mi</span>
             </div>
             <div className="wp-setup">Watch step: {s.miles.toFixed(2)} mi</div>
-            <div className="wp-step-then">{s.kind === "gel" ? "⚡ " : s.kind === "finish" ? "🏁 " : "⛰ "}{s.then}</div>
+            <div className="wp-step-then">{s.kind === "gel" ? "⚡ " : s.kind === "finish" ? "🏁 " : s.then.startsWith("Climb") ? "⛰ " : "↘ "}{s.then}</div>
           </div>
         ))}
       </div>
