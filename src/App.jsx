@@ -56,7 +56,6 @@ export default function App() {
   // Real Health data wins; the demo's made-up nights only fill in beside demo runs.
   const demoNights = isDemo && !health.days?.length;
   const nights = useMemo(() => (demoNights ? demoHealth(now) : health.days), [demoNights, health.days, now]);
-  const weightLbs = demoNights ? null : [...(health.days || [])].reverse().find((d) => d.weight)?.weight ?? null;
 
   const zones = useMemo(() => computeZones(effort), [effort]);
   // Training load needs a threshold pace: from the saved paces, or the best synced run.
@@ -115,7 +114,7 @@ export default function App() {
         {page === "analyzer" && <AnalyzerPage {...shared} runId={runId} onPick={setRunId} />}
         {page === "year" && <YearPage {...shared} />}
         {page === "strength" && <StrengthPage />}
-        {page === "fuel" && <FuelPage zones={zones} healthWeight={weightLbs} />}
+        {page === "fuel" && <FuelPage zones={zones} />}
         {page === "race" && <RacePage now={now} />}
         {page === "paces" && <PacesPage {...shared} effort={effort} onSetEffort={setEffort} />}
         {page === "connections" && <ConnectionsPage now={now} strava={strava} health={health} denied={denied} />}

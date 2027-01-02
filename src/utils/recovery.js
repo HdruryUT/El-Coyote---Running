@@ -47,7 +47,7 @@ export function demoHealth(now = new Date()) {
     return {
       date: back(now, 44 - i),
       sleep: { asleep, deep: Math.round(asleep * 0.15), rem: Math.round(asleep * 0.23), core: Math.round(asleep * 0.62), awake: 14 },
-      hrv: { ms: Math.round(64 + 9 * wave(i, 0.9)), n: 6 }, rhr: Math.round(48 + 2.4 * wave(i, 0.7)), weight: 150,
+      hrv: { ms: Math.round(64 + 9 * wave(i, 0.9)), n: 6 }, rhr: Math.round(48 + 2.4 * wave(i, 0.7)),
     };
   });
 }

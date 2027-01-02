@@ -1,8 +1,8 @@
 // Turns what the Shortcut sends into one summary per day.
 //
 // Shortcuts can only drop a list into a request as text, one item per line. So each measurement
-// arrives as matching lists: sleep (stages), sleep_start, sleep_end; hrv, hrv_date; rhr, rhr_date;
-// weight, weight_date. Line 5 of one goes with line 5 of the others.
+// arrives as matching lists: sleep (stages), sleep_start, sleep_end; hrv, hrv_date; rhr, rhr_date.
+// Line 5 of one goes with line 5 of the others.
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const MAX_LINES = 5000;
@@ -82,7 +82,7 @@ export function parseUpload(body, now = Date.now()) {
 
   const stages = lines(body.sleep), from = lines(body.sleep_start), to = lines(body.sleep_end), segments = [];
   // Lists that don't line up would pair stages with the wrong times; better to say so.
-  const uneven = [["sleep", stages, from, to], ["hrv", lines(body.hrv), lines(body.hrv_date)], ["rhr", lines(body.rhr), lines(body.rhr_date)], ["weight", lines(body.weight), lines(body.weight_date)]]
+  const uneven = [["sleep", stages, from, to], ["hrv", lines(body.hrv), lines(body.hrv_date)], ["rhr", lines(body.rhr), lines(body.rhr_date)]]
     .filter(([, ...lists]) => lists.some((l) => l.length !== lists[0].length)).map(([name]) => name);
   if (!uneven.includes("sleep")) {
     stages.forEach((text, i) => {
@@ -95,10 +95,10 @@ export function parseUpload(body, now = Date.now()) {
   const slept = nights(segments);
   for (const n of slept) if (!(days[n.date]?.sleep?.asleep >= n.sleep.asleep)) day(n.date).sleep = n.sleep; // the night, not the nap
 
-  const readings = (name, min, max, convert = (v) => v) => {
+  const readings = (name, min, max) => {
     if (uneven.includes(name)) return [];
     const dates = lines(body[`${name}_date`]);
-    return lines(body[name]).map((text, i) => ({ v: convert(number(text), text), at: parseDate(dates[i]), text: `${text}, ${dates[i]}` }))
+    return lines(body[name]).map((text, i) => ({ v: number(text), at: parseDate(dates[i]), text: `${text}, ${dates[i]}` }))
       .filter((r) => (r.v >= min && r.v <= max && recent(r.at)) || skip(r.text))
       .sort((a, b) => a.at.abs - b.at.abs);
   };
@@ -112,8 +112,6 @@ export function parseUpload(body, now = Date.now()) {
     day(d).hrv = { ms: Math.round(use.reduce((a, r) => a + r.v, 0) / use.length), n: use.length };
   }
   for (const [d, list] of byDay(readings("rhr", 25, 140))) day(d).rhr = Math.round(list[list.length - 1].v);
-  const pounds = (v, text) => (/kg/i.test(text) ? v * 2.20462 : v);
-  for (const [d, list] of byDay(readings("weight", 60, 600, pounds))) day(d).weight = Math.round(list[list.length - 1].v * 10) / 10;
 
   return { days, uneven, skipped };
 }
